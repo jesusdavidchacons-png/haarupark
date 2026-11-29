@@ -1,11 +1,27 @@
 {
-  "updatedAt": 2,
+  "updatedAt": 100,
   "screens": {
     "tv1": {
       "enabled": true,
       "items": [
-        { "type": "video", "url": "media/publi.mp4" }
+        {
+          "type": "video",
+          "url": "media/publi.mp4",
+          "active": true
+        }
       ]
+    },
+    "tv2": {
+      "enabled": true,
+      "items": []
+    },
+    "tv3": {
+      "enabled": true,
+      "items": []
+    },
+    "tv4": {
+      "enabled": true,
+      "items": []
     }
   }
 }
