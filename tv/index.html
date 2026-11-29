@@ -171,6 +171,20 @@
             return `../${clean}`;
         }
 
+        function forcePlayVideo(videoEl) {
+            if (!videoEl) return;
+            videoEl.muted = true;
+            videoEl.defaultMuted = true;
+            const promise = videoEl.play();
+            if (promise !== undefined) {
+                promise.then(() => {
+                    clearError();
+                }).catch(() => {
+                    showError('Autoplay bloqueado: presiona un botón del control o toca la pantalla.');
+                });
+            }
+        }
+
         function bindScreen(id) {
             screenId = id;
             localStorage.setItem('haru_screen_id', id);
@@ -250,10 +264,18 @@
                     el.src = finalSrc;
                     el.muted = true;
                     el.defaultMuted = true;
+                    el.autoplay = true;
                     el.setAttribute('muted', '');
+                    el.setAttribute('autoplay', '');
                     el.setAttribute('playsinline', '');
                     el.playsInline = true;
                     el.preload = 'auto';
+
+                    el.oncanplay = () => {
+                        if (el.classList.contains('active') && el.paused) {
+                            forcePlayVideo(el);
+                        }
+                    };
 
                     el.onerror = () => {
                         showError(`No se pudo cargar o reproducir el video: ${item.url} (revisa ruta o formato MP4 H.264).`);
@@ -294,12 +316,7 @@
 
             if (item.type === 'video') {
                 el.currentTime = 0;
-                const playPromise = el.play();
-                if (playPromise !== undefined) {
-                    playPromise.catch(() => {
-                        showError('El navegador bloqueó el autoplay. Toca la pantalla o activa Pantalla Completa.');
-                    });
-                }
+                forcePlayVideo(el);
 
                 if (elements.length === 1) {
                     el.loop = true;
@@ -318,6 +335,17 @@
             playItem(currentIndex);
         }
 
+        function unlockActiveVideo() {
+            const activeEl = elements[currentIndex];
+            if (activeEl && activeEl.tagName === 'VIDEO' && activeEl.paused) {
+                forcePlayVideo(activeEl);
+            }
+        }
+
+        window.addEventListener('keydown', unlockActiveVideo);
+        window.addEventListener('click', unlockActiveVideo);
+        window.addEventListener('touchstart', unlockActiveVideo, { passive: true });
+
         function enterFullscreen() {
             const docEl = document.documentElement;
             if (docEl.requestFullscreen) {
@@ -326,9 +354,7 @@
                 docEl.webkitRequestFullscreen();
             }
             fsBtn.classList.add('hidden');
-            if (elements[currentIndex] && elements[currentIndex].tagName === 'VIDEO') {
-                elements[currentIndex].play().catch(() => {});
-            }
+            unlockActiveVideo();
         }
 
         async function keepScreenOn() {
