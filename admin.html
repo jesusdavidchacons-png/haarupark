@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Haru Park • Subir y Programar TVs</title>
+    <style>
+        :root {
+            --bg: #0d0f13;
+            --card: #161920;
+            --border: #282d38;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            padding: 20px;
+            max-width: 920px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 22px;
+        }
+
+        h1 { font-size: 20px; font-weight: 600; }
+        .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+        .btn {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover { border-color: #4b5563; }
+        .btn-primary { background: var(--accent); color: #000; border: none; font-weight: 600; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+        .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus { outline: none; border-color: var(--accent); }
+
+        .tv-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 18px;
+        }
+
+        .tv-tab {
+            padding: 10px 16px;
+            border-radius: 8px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .tv-tab.active {
+            background: #ffffff;
+            color: #000000;
+            border-color: #ffffff;
+        }
+
+        .upload-box {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 26px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 18px;
+            transition: 0.2s;
+        }
+
+        .upload-box:hover {
+            border-color: var(--accent);
+            background: rgba(34, 197, 94, 0.05);
+        }
+
+        .item-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .item-row.paused { opacity: 0.45; }
+
+        .thumb {
+            width: 82px;
+            height: 48px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: #000;
+            flex-shrink: 0;
+        }
+
+        .item-main { flex: 1; min-width: 0; }
+        .item-name {
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .item-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .item-controls {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .screen-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1f2937;
+            color: #fff;
+            border: 1px solid var(--border);
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            z-index: 999;
+            display: none;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>Control de Televisores • Haru Park</h1>
+            <div class="sub" id="repo-status">Conecta tu repositorio de GitHub para empezar</div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn" onclick="toggleConfig()">⚙ GitHub</button>
+            <button class="btn btn-primary" id="publish-btn" onclick="publishPlaylist()">Guardar y Publicar</button>
+        </div>
+    </header>
+
+    <!-- CONFIGURACIÓN DE GITHUB -->
+    <div id="config-card" class="card hidden">
+        <h2 style="font-size: 16px; margin-bottom: 12px;">Datos de GitHub</h2>
+        <div class="grid-2" style="margin-bottom: 12px;">
+            <div>
+                <label>Usuario u Organización (Owner)</label>
+                <input type="text" id="gh-owner" placeholder="ej. jesus-chacon">
+            </div>
+            <div>
+                <label>Nombre del Repositorio</label>
+                <input type="text" id="gh-repo" placeholder="ej. haarupark">
+            </div>
+        </div>
+        <div style="margin-bottom: 14px;">
+            <label>Personal Access Token (Classic con permiso repo)</label>
+            <input type="password" id="gh-token" placeholder="ghp_...">
+        </div>
+        <button class="btn btn-primary" onclick="saveConfig()">Guardar Conexión</button>
+    </div>
+
+    <!-- PESTAÑAS DE TELEVISORES -->
+    <div class="tv-tabs">
+        <button class="tv-tab active" onclick="switchTv('tv1', this)">TV 1</button>
+        <button class="tv-tab" onclick="switchTv('tv2', this)">TV 2</button>
+        <button class="tv-tab" onclick="switchTv('tv3', this)">TV 3</button>
+        <button class="tv-tab" onclick="switchTv('tv4', this)">TV 4</button>
+    </div>
+
+    <!-- SUBIR VIDEO O IMAGEN -->
+    <div class="upload-box" onclick="document.getElementById('media-file').click()">
+        <input type="file" id="media-file" accept="video/mp4,image/*" class="hidden" onchange="uploadMedia(event)">
+        <p style="font-size: 15px; font-weight: 600;">+ Subir Video (MP4) o Imagen para <span id="upload-tv-label">TV 1</span></p>
+        <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">
+            Se sube a <code>/media/</code> en tu repositorio y se añade a la lista automáticamente.
+        </p>
+    </div>
+
+    <!-- LISTA DE REPRODUCCIÓN DEL TV ACTUAL -->
+    <div class="card">
+        <div class="screen-top">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <h2 style="font-size: 16px;" id="current-tv-title">Lista de TV 1</h2>
+                <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: var(--text);">
+                    <input type="checkbox" id="tv-enabled-toggle" onchange="toggleTvEnabled(this.checked)">
+                    Pantalla activa
+                </label>
+            </div>
+            <a id="open-tv-link" href="/tv/?screen=tv1" target="_blank" class="btn btn-sm">Abrir TV ↗</a>
+        </div>
+        <div id="items-list"></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        let ghConfig = JSON.parse(localStorage.getItem('haarupark_tv_gh') || '{}');
+        let currentTv = 'tv1';
+        let playlistSha = '';
+        let db = {
+            updatedAt: Date.now(),
+            screens: {
+                tv1: { enabled: true, items: [] },
+                tv2: { enabled: true, items: [] },
+                tv3: { enabled: true, items: [] },
+                tv4: { enabled: true, items: [] }
+            }
+        };
+
+        function notify(msg, ms = 3200) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, ms);
+        }
+
+        function toggleConfig() {
+            document.getElementById('config-card').classList.toggle('hidden');
+        }
+
+        function saveConfig() {
+            ghConfig = {
+                owner: document.getElementById('gh-owner').value.trim(),
+                repo: document.getElementById('gh-repo').value.trim(),
+                token: document.getElementById('gh-token').value.trim()
+            };
+            localStorage.setItem('haarupark_tv_gh', JSON.stringify(ghConfig));
+            document.getElementById('config-card').classList.add('hidden');
+            loadPlaylist();
+        }
+
+        function switchTv(tvId, tabBtn) {
+            currentTv = tvId;
+            document.querySelectorAll('.tv-tab').forEach(btn => btn.classList.remove('active'));
+            tabBtn.classList.add('active');
+
+            const label = tvId.toUpperCase();
+            document.getElementById('upload-tv-label').textContent = label;
+            document.getElementById('current-tv-title').textContent = `Lista de ${label}`;
+            document.getElementById('open-tv-link').href = `/tv/?screen=${tvId}`;
+
+            if (!db.screens[currentTv]) {
+                db.screens[currentTv] = { enabled: true, items: [] };
+            }
+            renderTvView();
+        }
+
+        async function loadPlaylist() {
+            if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+                document.getElementById('config-card').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('gh-owner').value = ghConfig.owner;
+            document.getElementById('gh-repo').value = ghConfig.repo;
+            document.getElementById('gh-token').value = ghConfig.token;
+            document.getElementById('repo-status').textContent = `Conectado a ${ghConfig.owner}/${ghConfig.repo}`;
+
+            try {
+                const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/playlist.json?t=${Date.now()}`;
+                const res = await fetch(url, {
+                    headers: { Authorization: `Bearer ${ghConfig.token}` }
+                });
+                if (!res.ok) throw new Error('No se pudo leer playlist.json');
+
+                const fileData = await res.json();
+                playlistSha = fileData.sha;
+                const jsonText = decodeURIComponent(escape(atob(fileData.content)));
+                db = JSON.parse(jsonText);
+
+                if (!db.screens[currentTv]) {
+                    db.screens[currentTv] = { enabled: true, items: [] };
+                }
+                renderTvView();
+                notify('Lista cargada desde GitHub');
+            } catch (err) {
+                console.error(err);
+                notify('Error conectando con GitHub. Revisa tus datos.');
+            }
+        }
+
+        async function uploadMedia(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+                alert('Primero configura tu usuario, repositorio y token de GitHub.');
+                document.getElementById('config-card').classList.remove('hidden');
+                return;
+            }
+
+            if (file.size > 25 * 1024 * 1024) {
+                alert('El archivo pesa más de 25 MB. Te recomiendo comprimirlo antes de subir.');
+                return;
+            }
+
+            const isVideo = file.type.startsWith('video/');
+            const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+            const targetPath = `media/${safeName}`;
+
+            notify(`Subiendo ${file.name}...`, 9000);
+
+            const reader = new FileReader();
+            reader.onload = async () => {
+                const base64 = reader.result.split(',')[1];
+                try {
+                    const putUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${targetPath}`;
+                    const res = await fetch(putUrl, {
+                        method: 'PUT',
+                        headers: {
+                            Authorization: `Bearer ${ghConfig.token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            message: `Subir ${safeName} para ${currentTv}`,
+                            content: base64
+                        })
+                    });
+
+                    if (!res.ok) throw new Error('Error subiendo archivo');
+
+                    if (!db.screens[currentTv]) {
+                        db.screens[currentTv] = { enabled: true, items: [] };
+                    }
+
+                    db.screens[currentTv].items.push({
+                        id: 'media-' + Date.now(),
+                        name: file.name,
+                        type: isVideo ? 'video' : 'image',
+                        url: targetPath,
+                        duration: 10,
+                        active: true
+                    });
+
+                    renderTvView();
+                    await publishPlaylist();
+                } catch (err) {
+                    console.error(err);
+                    notify('Error al subir el archivo');
+                }
+            };
+
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        async function publishPlaylist() {
+            const btn = document.getElementById('publish-btn');
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            db.updatedAt = Date.now();
+            const rawJson = JSON.stringify(db, null, 2);
+            const encodedJson = btoa(unescape(encodeURIComponent(rawJson)));
+
+            try {
+                const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/playlist.json`;
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: {
+                        Authorization: `Bearer ${ghConfig.token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: `Actualizar playlist (${currentTv})`,
+                        content: encodedJson,
+                        sha: playlistSha
+                    })
+                });
+
+                if (!res.ok) throw new Error('Error guardando playlist.json');
+                const updated = await res.json();
+                playlistSha = updated.content.sha;
+                notify('Publicado. Los TVs tomarán el cambio en segundos.');
+            } catch (err) {
+                console.error(err);
+                notify('Error al publicar cambios');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Guardar y Publicar';
+            }
+        }
+
+        function toggleTvEnabled(checked) {
+            db.screens[currentTv].enabled = checked;
+            renderTvView();
+        }
+
+        function renderTvView() {
+            const screenObj = db.screens[currentTv] || { enabled: true, items: [] };
+            document.getElementById('tv-enabled-toggle').checked = screenObj.enabled !== false;
+
+            const container = document.getElementById('items-list');
+            container.innerHTML = '';
+
+            if (!screenObj.items.length) {
+                container.innerHTML = '<p style="color: var(--muted); font-size: 14px; padding: 16px 0;">Aún no hay videos ni imágenes en este televisor.</p>';
+                return;
+            }
+
+            screenObj.items.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = `item-row ${item.active === false ? 'paused' : ''}`;
+
+                const srcUrl = `/${item.url.replace(/^\/+/, '')}`;
+                const preview = item.type === 'video'
+                    ? `<video src="${srcUrl}" class="thumb" muted></video>`
+                    : `<img src="${srcUrl}" class="thumb">`;
+
+                const durHtml = item.type === 'image'
+                    ? `<span>Segundos: <input type="number" min="2" max="120" value="${item.duration || 10}" style="width: 62px; padding: 3px 6px; display: inline-block;" onchange="changeDuration(${idx}, this.value)"></span>`
+                    : `<span>Video completo</span>`;
+
+                row.innerHTML = `
+                    ${preview}
+                    <div class="item-main">
+                        <div class="item-name">${item.name}</div>
+                        <div class="item-sub">
+                            <strong style="color: var(--accent);">${item.type.toUpperCase()}</strong>
+                            ${durHtml}
+                        </div>
+                    </div>
+                    <div class="item-controls">
+                        <button class="btn btn-sm" onclick="moveRow(${idx}, -1)">↑</button>
+                        <button class="btn btn-sm" onclick="moveRow(${idx}, 1)">↓</button>
+                        <button class="btn btn-sm" onclick="toggleItem(${idx})">${item.active === false ? 'Activar' : 'Pausar'}</button>
+                        <button class="btn btn-sm btn-danger" onclick="removeItem(${idx})">✕</button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function moveRow(idx, step) {
+            const list = db.screens[currentTv].items;
+            const target = idx + step;
+            if (target < 0 || target >= list.length) return;
+            [list[idx], list[target]] = [list[target], list[idx]];
+            renderTvView();
+        }
+
+        function changeDuration(idx, val) {
+            db.screens[currentTv].items[idx].duration = parseInt(val, 10) || 10;
+        }
+
+        function toggleItem(idx) {
+            const item = db.screens[currentTv].items[idx];
+            item.active = item.active === false ? true : false;
+            renderTvView();
+        }
+
+        function removeItem(idx) {
+            db.screens[currentTv].items.splice(idx, 1);
+            renderTvView();
+        }
+
+        window.addEventListener('DOMContentLoaded', loadPlaylist);
+    </script>
+</body>
+</html>
