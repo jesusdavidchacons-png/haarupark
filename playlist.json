@@ -1,0 +1,21 @@
+{
+  "updatedAt": 1700000000000,
+  "screens": {
+    "tv1": {
+      "enabled": true,
+      "items": []
+    },
+    "tv2": {
+      "enabled": true,
+      "items": []
+    },
+    "tv3": {
+      "enabled": true,
+      "items": []
+    },
+    "tv4": {
+      "enabled": true,
+      "items": []
+    }
+  }
+}
