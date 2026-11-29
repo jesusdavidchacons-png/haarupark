@@ -40,7 +40,6 @@
             z-index: 2;
         }
 
-        /* Selector inicial si se abre sin pantalla asignada */
         #setup-screen {
             position: fixed;
             inset: 0;
@@ -87,6 +86,20 @@
             outline: none;
         }
 
+        #debug-msg {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: rgba(180, 30, 30, 0.85);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 700;
+            display: none;
+            max-width: 90vw;
+        }
+
         #fs-btn {
             position: fixed;
             bottom: 18px;
@@ -123,6 +136,7 @@
         </div>
     </div>
 
+    <div id="debug-msg"></div>
     <div id="stage"></div>
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
@@ -133,12 +147,29 @@
         const stage = document.getElementById('stage');
         const setupScreen = document.getElementById('setup-screen');
         const fsBtn = document.getElementById('fs-btn');
+        const debugMsg = document.getElementById('debug-msg');
 
-        let lastUpdatedAt = 0;
+        let lastUpdatedAt = null;
         let playlist = [];
         let elements = [];
         let currentIndex = 0;
         let timer = null;
+
+        function showError(text) {
+            debugMsg.textContent = text;
+            debugMsg.style.display = 'block';
+        }
+
+        function clearError() {
+            debugMsg.style.display = 'none';
+        }
+
+        function resolveMediaUrl(rawUrl) {
+            if (!rawUrl) return '';
+            if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl;
+            const clean = rawUrl.replace(/^\/+/, '');
+            return `../${clean}`;
+        }
 
         function bindScreen(id) {
             screenId = id;
@@ -163,21 +194,39 @@
         async function fetchPlaylist() {
             if (!screenId) return;
             try {
-                const res = await fetch(`/playlist.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return;
-                const data = await res.json();
+                const res = await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) {
+                    showError(`Error ${res.status}: No se encuentra playlist.json en la raíz.`);
+                    return;
+                }
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (jsonErr) {
+                    showError('Error de formato en playlist.json (revisa comas o llaves).');
+                    return;
+                }
+
+                clearError();
 
                 if (data.updatedAt !== lastUpdatedAt) {
                     lastUpdatedAt = data.updatedAt;
                     const screenData = data.screens && data.screens[screenId];
-                    const isEnabled = screenData ? screenData.enabled !== false : true;
-                    const rawItems = screenData && Array.isArray(screenData.items) ? screenData.items : [];
+
+                    if (!screenData) {
+                        showError(`No existe "${screenId}" dentro de playlist.json.`);
+                        return;
+                    }
+
+                    const isEnabled = screenData.enabled !== false;
+                    const rawItems = Array.isArray(screenData.items) ? screenData.items : [];
 
                     playlist = isEnabled ? rawItems.filter(item => item.active !== false) : [];
                     renderStage();
                 }
             } catch (err) {
-                console.warn('Esperando playlist.json...');
+                showError('Sin conexión con playlist.json.');
             }
         }
 
@@ -187,20 +236,36 @@
             elements = [];
             currentIndex = 0;
 
-            if (playlist.length === 0) return;
+            if (playlist.length === 0) {
+                showError(`Pantalla ${screenId.toUpperCase()} está vacía o desactivada.`);
+                return;
+            }
 
             playlist.forEach(item => {
                 let el;
+                const finalSrc = resolveMediaUrl(item.url);
+
                 if (item.type === 'video') {
                     el = document.createElement('video');
-                    el.src = `/${item.url.replace(/^\/+/, '')}`;
+                    el.src = finalSrc;
                     el.muted = true;
+                    el.defaultMuted = true;
+                    el.setAttribute('muted', '');
+                    el.setAttribute('playsinline', '');
                     el.playsInline = true;
                     el.preload = 'auto';
+
+                    el.onerror = () => {
+                        showError(`No se pudo cargar o reproducir el video: ${item.url} (revisa ruta o formato MP4 H.264).`);
+                    };
                 } else {
                     el = document.createElement('img');
-                    el.src = `/${item.url.replace(/^\/+/, '')}`;
+                    el.src = finalSrc;
+                    el.onerror = () => {
+                        showError(`No se encontró la imagen: ${item.url}`);
+                    };
                 }
+
                 el.className = 'slide';
                 stage.appendChild(el);
                 elements.push(el);
@@ -229,7 +294,13 @@
 
             if (item.type === 'video') {
                 el.currentTime = 0;
-                el.play().catch(() => {});
+                const playPromise = el.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        showError('El navegador bloqueó el autoplay. Toca la pantalla o activa Pantalla Completa.');
+                    });
+                }
+
                 if (elements.length === 1) {
                     el.loop = true;
                 } else {
@@ -255,6 +326,9 @@
                 docEl.webkitRequestFullscreen();
             }
             fsBtn.classList.add('hidden');
+            if (elements[currentIndex] && elements[currentIndex].tagName === 'VIDEO') {
+                elements[currentIndex].play().catch(() => {});
+            }
         }
 
         async function keepScreenOn() {
