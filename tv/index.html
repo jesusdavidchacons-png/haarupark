@@ -85,6 +85,7 @@
         <span id="hud-info">TV • 0°</span>
         <button onclick="stepRot(-90)" title="Girar izquierda">↺ -90°</button>
         <button onclick="stepRot(90)" title="Girar derecha">↻ +90°</button>
+        <button onclick="toggleFit()" title="Alternar encuadre">Fit</button>
         <button onclick="resetLocalRot()" title="Usar JSON">JSON</button>
         <button onclick="openSetup()" title="Cambiar TV">TV</button>
     </div>
@@ -112,6 +113,7 @@
         let timer = null;
         let hideControlsTimer = null;
         let screenConfig = { rotation: 0, fit: 'contain' };
+        let localFitOverride = null;
 
         function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
@@ -131,7 +133,8 @@
 
         function updateHud() {
             const base = getEffectiveBaseRot();
-            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}°`;
+            const fit = localFitOverride || screenConfig.fit || 'contain';
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}`;
         }
 
         function stepRot(delta) {
@@ -141,8 +144,26 @@
             bumpControls();
         }
 
+        function toggleFit() {
+            const current = localFitOverride || screenConfig.fit || 'contain';
+            localFitOverride = current === 'contain' ? 'cover' : 'contain';
+            elements.forEach((el, i) => {
+                const itemFit = localFitOverride || playlist[i]?.fit || 'contain';
+                el.classList.remove('fit-contain', 'fit-cover');
+                el.classList.add(`fit-${itemFit}`);
+            });
+            updateHud();
+            bumpControls();
+        }
+
         function resetLocalRot() {
             localStorage.removeItem(getLocalRotKey());
+            localFitOverride = null;
+            elements.forEach((el, i) => {
+                const itemFit = playlist[i]?.fit || screenConfig.fit || 'contain';
+                el.classList.remove('fit-contain', 'fit-cover');
+                el.classList.add(`fit-${itemFit}`);
+            });
             refreshTransforms();
             bumpControls();
         }
@@ -174,10 +195,11 @@
 
         function applyTransform(el, itemRot) {
             const rot = normRot(getEffectiveBaseRot() + normRot(itemRot));
-            const w = stage.clientWidth || window.innerWidth;
-            const h = stage.clientHeight || window.innerHeight;
-            const scale = (rot === 90 || rot === 270) ? Math.min(w / h, h / w) : 1;
-            el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`;
+            const isVertical = (rot === 90 || rot === 270);
+
+            el.style.width = isVertical ? '100vh' : '100vw';
+            el.style.height = isVertical ? '100vw' : '100vh';
+            el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
             updateHud();
         }
 
@@ -280,7 +302,8 @@
                     el.src = src;
                     el.onerror = () => showError(`Error imagen: ${src}`);
                 }
-                el.className = `slide fit-${item.fit}`;
+                const effectiveFit = localFitOverride || item.fit;
+                el.className = `slide fit-${effectiveFit}`;
                 applyTransform(el, item.rotation);
                 stage.appendChild(el);
                 elements.push(el);
