@@ -7,131 +7,55 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body {
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            color: #ffffff;
-            overflow: hidden;
-            cursor: none;
+            width: 100%; height: 100%;
+            background: #000; color: #fff;
+            overflow: hidden; cursor: none;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
-
-        #stage {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
-            background: #000000;
-            overflow: hidden;
-        }
-
+        #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
         .slide {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 100vw;
-            height: 100vh;
-            object-fit: contain;
-            opacity: 0;
-            transition: opacity 0.8s ease-in-out;
-            z-index: 1;
-            transform-origin: center center;
+            position: absolute; top: 50%; left: 50%;
+            width: 100vw; height: 100vh;
+            opacity: 0; transition: opacity 0.6s ease;
+            z-index: 1; transform-origin: center center;
             will-change: transform, opacity;
         }
-
-        .slide.active {
-            opacity: 1;
-            z-index: 2;
-        }
+        .slide.fit-contain { object-fit: contain; }
+        .slide.fit-cover { object-fit: cover; }
+        .slide.active { opacity: 1; z-index: 2; }
 
         #setup-screen {
-            position: fixed;
-            inset: 0;
-            background: #0c0e12;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            text-align: center;
-            z-index: 500;
-            cursor: default;
+            position: fixed; inset: 0; background: #0c0e12;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 24px; text-align: center; z-index: 500; cursor: default;
         }
-
-        #setup-screen.hidden {
-            display: none;
-        }
-
-        .tv-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(140px, 1fr));
-            gap: 14px;
-            max-width: 440px;
-            width: 100%;
-            margin-top: 20px;
-        }
-
+        #setup-screen.hidden { display: none; }
+        .tv-grid { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 14px; max-width: 440px; width: 100%; margin-top: 20px; }
         .tv-btn {
-            background: #171a21;
-            color: #ffffff;
-            border: 1px solid #2d3340;
-            padding: 18px 14px;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
+            background: #171a21; color: #fff; border: 1px solid #2d3340;
+            padding: 18px 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer;
         }
-
-        .tv-btn:hover,
-        .tv-btn:focus {
-            background: #ffffff;
-            color: #000000;
-            outline: none;
-        }
+        .tv-btn:hover, .tv-btn:focus { background: #fff; color: #000; outline: none; }
 
         #debug-msg {
-            position: fixed;
-            top: 16px;
-            left: 16px;
-            background: rgba(180, 30, 30, 0.9);
-            color: #fff;
-            padding: 10px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            z-index: 700;
-            display: none;
-            max-width: 90vw;
-            white-space: pre-line;
+            position: fixed; top: 16px; left: 16px;
+            background: rgba(180, 30, 30, 0.92); color: #fff;
+            padding: 10px 14px; border-radius: 8px; font-size: 13px;
+            z-index: 700; display: none; max-width: 92vw; white-space: pre-line;
         }
-
         #fs-btn {
-            position: fixed;
-            bottom: 18px;
-            right: 18px;
-            background: rgba(20, 20, 20, 0.75);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-size: 13px;
-            z-index: 600;
-            cursor: pointer;
-            transition: opacity 0.4s ease;
+            position: fixed; bottom: 18px; right: 18px;
+            background: rgba(20, 20, 20, 0.8); color: #fff;
+            border: 1px solid rgba(255,255,255,0.25); padding: 10px 16px;
+            border-radius: 8px; font-size: 13px; z-index: 600; cursor: pointer;
         }
-
-        #fs-btn.hidden {
-            opacity: 0;
-            pointer-events: none;
-        }
+        #fs-btn.hidden { opacity: 0; pointer-events: none; }
     </style>
 </head>
 <body>
-
     <div id="setup-screen" class="hidden">
-        <h1 style="font-size: 24px; font-weight: 600;">Haru Park TV</h1>
-        <p style="color: #9ca3af; font-size: 14px; margin-top: 6px;">
-            Selecciona qué televisor es este (quedará guardado):
-        </p>
+        <h1 style="font-size:24px;font-weight:600;">Haru Park TV</h1>
+        <p style="color:#9ca3af;font-size:14px;margin-top:6px;">Selecciona qué televisor es este:</p>
         <div class="tv-grid">
             <button class="tv-btn" onclick="bindScreen('tv1')">TV 1</button>
             <button class="tv-btn" onclick="bindScreen('tv2')">TV 2</button>
@@ -147,82 +71,57 @@
     <script>
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
+        const overrideRot = params.get('rot');
 
         const stage = document.getElementById('stage');
         const setupScreen = document.getElementById('setup-screen');
         const fsBtn = document.getElementById('fs-btn');
         const debugMsg = document.getElementById('debug-msg');
 
-        let lastStateSignature = '';
+        let lastSig = '';
         let playlist = [];
         let elements = [];
         let currentIndex = 0;
         let timer = null;
+        let screenConfig = { rotation: 0, fit: 'contain' };
 
-        function normalizeRotation(deg) {
+        function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
             return [0, 90, 180, 270].includes(r) ? r : 0;
         }
 
-        function applySlideTransform(el, rotationDeg) {
-            const rot = normalizeRotation(rotationDeg);
-            const stageW = stage.clientWidth || window.innerWidth;
-            const stageH = stage.clientHeight || window.innerHeight;
+        function resolveUrl(raw) {
+            if (!raw) return '';
+            const t = String(raw).trim();
+            if (/^https?:\/\//i.test(t) || t.startsWith('/')) return t;
+            if (t.startsWith('../')) return t;
+            return `../${t.replace(/^\.\//, '')}`;
+        }
 
-            let scale = 1;
-            if (rot === 90 || rot === 270) {
-                scale = Math.min(stageW / stageH, stageH / stageW);
-            }
+        function showError(msg) { debugMsg.textContent = msg; debugMsg.style.display = 'block'; }
+        function clearError() { debugMsg.style.display = 'none'; }
 
+        function applyTransform(el, itemRot) {
+            const baseRot = overrideRot !== null ? normRot(overrideRot) : normRot(screenConfig.rotation);
+            const rot = normRot(baseRot + normRot(itemRot));
+            const w = stage.clientWidth || window.innerWidth;
+            const h = stage.clientHeight || window.innerHeight;
+            const scale = (rot === 90 || rot === 270) ? Math.min(w / h, h / w) : 1;
             el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`;
         }
 
-        function refreshAllTransforms() {
-            elements.forEach((el, idx) => {
-                if (playlist[idx]) {
-                    applySlideTransform(el, playlist[idx].rotation);
-                }
-            });
+        function refreshTransforms() {
+            elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
         }
 
-        function showError(text) {
-            debugMsg.textContent = text;
-            debugMsg.style.display = 'block';
-        }
-
-        function clearError() {
-            debugMsg.style.display = 'none';
-        }
-
-        function resolveMediaUrl(rawUrl) {
-            if (!rawUrl) return '';
-            const trimmed = String(rawUrl).trim();
-            if (/^https?:\/\//i.test(trimmed)) return trimmed;
-            if (trimmed.startsWith('/')) return trimmed;
-            if (trimmed.startsWith('../')) return trimmed;
-
-            const clean = trimmed.replace(/^\.\//, '').replace(/^\/+/, '');
-            // Si el HTML está en /tv/, apunta a la raíz del repo (ej. ../media/publi.mp4)
-            return `../${clean}`;
-        }
-
-        function forcePlayVideo(videoEl) {
+        function forcePlay(videoEl) {
             if (!videoEl) return;
             videoEl.muted = true;
             videoEl.defaultMuted = true;
-
-            if (videoEl.readyState === 0) {
-                videoEl.load();
-            }
-
-            const promise = videoEl.play();
-            if (promise !== undefined) {
-                promise.then(() => {
-                    clearError();
-                }).catch(() => {
-                    showError('Autoplay bloqueado: presiona un botón del control o toca la pantalla.');
-                });
-            }
+            if (videoEl.readyState === 0) videoEl.load();
+            videoEl.play().then(clearError).catch(() => {
+                showError('Autoplay bloqueado: presiona OK en el control o toca la pantalla.');
+            });
         }
 
         function bindScreen(id) {
@@ -233,68 +132,49 @@
             startPlayer();
         }
 
-        if (!screenId) {
-            setupScreen.classList.remove('hidden');
-        } else {
-            startPlayer();
-        }
+        if (!screenId) setupScreen.classList.remove('hidden');
+        else startPlayer();
 
         function startPlayer() {
             fetchPlaylist();
-            setInterval(fetchPlaylist, 20000);
-            keepScreenOn();
+            setInterval(fetchPlaylist, 15000);
+            if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
         }
 
         async function fetchPlaylist() {
             if (!screenId) return;
             try {
                 const res = await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) {
-                    showError(`Error ${res.status}: No se encuentra playlist.json en la raíz.`);
-                    return;
-                }
+                if (!res.ok) return showError(`Error ${res.status} al cargar ../playlist.json`);
+                const data = await res.json();
+                const scr = data.screens && data.screens[screenId];
+                if (!scr) return showError(`No existe "${screenId}" en playlist.json`);
 
-                let data;
-                try {
-                    data = await res.json();
-                } catch (jsonErr) {
-                    showError('Error de formato en playlist.json (revisa comas o llaves).');
-                    return;
-                }
+                screenConfig = {
+                    rotation: normRot(scr.rotation),
+                    fit: scr.fit === 'cover' ? 'cover' : 'contain'
+                };
 
-                clearError();
-
-                const screenData = data.screens && data.screens[screenId];
-                if (!screenData) {
-                    showError(`No existe "${screenId}" dentro de playlist.json.`);
-                    return;
-                }
-
-                const isEnabled = screenData.enabled !== false;
-                const rawItems = Array.isArray(screenData.items) ? screenData.items : [];
-                const activeItems = isEnabled
-                    ? rawItems
-                        .filter(item => item.active !== false)
-                        .map(item => ({
-                            ...item,
-                            type: (item.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(item.url || '') ? 'video' : 'image')).toLowerCase(),
-                            rotation: normalizeRotation(item.rotation)
+                const enabled = scr.enabled !== false;
+                const items = enabled
+                    ? (Array.isArray(scr.items) ? scr.items : [])
+                        .filter(it => it.active !== false)
+                        .map(it => ({
+                            ...it,
+                            type: (it.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(it.url || '') ? 'video' : 'image')).toLowerCase(),
+                            rotation: normRot(it.rotation),
+                            fit: it.fit === 'cover' ? 'cover' : screenConfig.fit
                         }))
                     : [];
 
-                const signature = JSON.stringify({
-                    updatedAt: data.updatedAt,
-                    enabled: isEnabled,
-                    items: activeItems
-                });
-
-                if (signature !== lastStateSignature) {
-                    lastStateSignature = signature;
-                    playlist = activeItems;
+                const sig = JSON.stringify({ updatedAt: data.updatedAt, screenConfig, items });
+                if (sig !== lastSig) {
+                    lastSig = sig;
+                    playlist = items;
                     renderStage();
                 }
-            } catch (err) {
-                showError('Sin conexión con playlist.json.');
+            } catch {
+                showError('Sin conexión con ../playlist.json');
             }
         }
 
@@ -304,59 +184,28 @@
             elements = [];
             currentIndex = 0;
 
-            if (playlist.length === 0) {
-                showError(`Pantalla ${screenId.toUpperCase()} está vacía o desactivada.`);
-                return;
-            }
+            if (!playlist.length) return showError(`Pantalla ${screenId.toUpperCase()} sin contenido activo.`);
+            clearError();
 
-            playlist.forEach((item, idx) => {
+            playlist.forEach((item) => {
+                const src = resolveUrl(item.url);
                 let el;
-                const finalSrc = resolveMediaUrl(item.url);
-
                 if (item.type === 'video') {
                     el = document.createElement('video');
-                    el.muted = true;
-                    el.defaultMuted = true;
-                    el.autoplay = true;
-                    el.setAttribute('muted', '');
-                    el.setAttribute('autoplay', '');
-                    el.setAttribute('playsinline', '');
-                    el.playsInline = true;
+                    el.muted = true; el.defaultMuted = true; el.playsInline = true;
+                    el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
                     el.preload = 'auto';
-
-                    const source = document.createElement('source');
-                    source.src = finalSrc;
-                    source.type = 'video/mp4';
-                    el.appendChild(source);
-
-                    el.oncanplay = () => {
-                        applySlideTransform(el, item.rotation);
-                        if (idx === currentIndex && el.paused) {
-                            forcePlayVideo(el);
-                        }
-                    };
-
-                    el.onloadedmetadata = () => {
-                        applySlideTransform(el, item.rotation);
-                    };
-
-                    el.onerror = () => {
-                        const code = el.error ? el.error.code : 'desconocido';
-                        showError(`Video falló (código ${code}): ${item.url}\nRuta probada: ${finalSrc}`);
-                    };
+                    const s = document.createElement('source');
+                    s.src = src; s.type = 'video/mp4';
+                    el.appendChild(s);
+                    el.onerror = () => showError(`Error video (${el.error?.code || '?'}): ${src}`);
                 } else {
                     el = document.createElement('img');
-                    el.src = finalSrc;
-                    el.onload = () => {
-                        applySlideTransform(el, item.rotation);
-                    };
-                    el.onerror = () => {
-                        showError(`No se encontró la imagen: ${item.url}\nRuta probada: ${finalSrc}`);
-                    };
+                    el.src = src;
+                    el.onerror = () => showError(`Error imagen: ${src}`);
                 }
-
-                el.className = 'slide';
-                applySlideTransform(el, item.rotation);
+                el.className = `slide fit-${item.fit}`;
+                applyTransform(el, item.rotation);
                 stage.appendChild(el);
                 elements.push(el);
             });
@@ -366,79 +215,46 @@
 
         function playItem(index) {
             clearTimeout(timer);
-            if (elements.length === 0) return;
+            if (!elements.length) return;
+            currentIndex = index % elements.length;
 
             elements.forEach((el, i) => {
-                if (i !== index) {
+                if (i !== currentIndex) {
                     el.classList.remove('active');
-                    if (el.tagName === 'VIDEO') {
-                        el.pause();
-                        el.currentTime = 0;
-                    }
+                    if (el.tagName === 'VIDEO') { el.pause(); el.currentTime = 0; }
                 }
             });
 
-            const item = playlist[index];
-            const el = elements[index];
-            applySlideTransform(el, item.rotation);
+            const item = playlist[currentIndex];
+            const el = elements[currentIndex];
+            applyTransform(el, item.rotation);
             el.classList.add('active');
 
             if (item.type === 'video') {
                 el.currentTime = 0;
-                forcePlayVideo(el);
-
-                if (elements.length === 1) {
-                    el.loop = true;
-                    el.onended = null;
-                } else {
-                    el.loop = false;
-                    el.onended = nextItem;
-                }
+                forcePlay(el);
+                if (elements.length === 1) { el.loop = true; el.onended = null; }
+                else { el.loop = false; el.onended = () => playItem(currentIndex + 1); }
             } else if (elements.length > 1) {
-                const seconds = parseInt(item.duration, 10) || 10;
-                timer = setTimeout(nextItem, seconds * 1000);
+                timer = setTimeout(() => playItem(currentIndex + 1), (parseInt(item.duration, 10) || 10) * 1000);
             }
         }
 
-        function nextItem() {
-            currentIndex = (currentIndex + 1) % elements.length;
-            playItem(currentIndex);
+        function unlock() {
+            const el = elements[currentIndex];
+            if (el && el.tagName === 'VIDEO' && el.paused) forcePlay(el);
         }
-
-        function unlockActiveVideo() {
-            const activeEl = elements[currentIndex];
-            if (activeEl && activeEl.tagName === 'VIDEO' && activeEl.paused) {
-                forcePlayVideo(activeEl);
-            }
-        }
-
-        window.addEventListener('resize', refreshAllTransforms);
-        window.addEventListener('keydown', unlockActiveVideo);
-        window.addEventListener('click', unlockActiveVideo);
-        window.addEventListener('touchstart', unlockActiveVideo, { passive: true });
 
         function enterFullscreen() {
-            const docEl = document.documentElement;
-            if (docEl.requestFullscreen) {
-                docEl.requestFullscreen().then(refreshAllTransforms).catch(() => {});
-            } else if (docEl.webkitRequestFullscreen) {
-                docEl.webkitRequestFullscreen();
-                setTimeout(refreshAllTransforms, 200);
-            }
+            const d = document.documentElement;
+            (d.requestFullscreen?.() || d.webkitRequestFullscreen?.() || Promise.resolve()).then?.(refreshTransforms).catch?.(() => {});
             fsBtn.classList.add('hidden');
-            unlockActiveVideo();
+            unlock();
         }
 
-        async function keepScreenOn() {
-            try {
-                if ('wakeLock' in navigator) {
-                    await navigator.wakeLock.request('screen');
-                }
-            } catch (err) {}
-        }
-
+        window.addEventListener('resize', refreshTransforms);
+        ['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
         setTimeout(() => fsBtn.classList.add('hidden'), 7000);
     </script>
 </body>
 </html>
-
