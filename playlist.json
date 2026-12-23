@@ -1,27 +1,73 @@
 {
-  "updatedAt": 102,
+  "updatedAt": "2026-12-23T19:12:00-04:00",
   "screens": {
     "tv1": {
+      "name": "TV 1",
       "enabled": true,
+      "rotation": 0,
+      "fit": "contain",
       "items": [
         {
+          "id": "publi-tv1",
+          "title": "Publi Principal",
           "type": "video",
           "url": "media/publi.mp4",
+          "rotation": 0,
+          "duration": 10,
           "active": true
         }
       ]
     },
     "tv2": {
+      "name": "TV 2",
       "enabled": true,
-      "items": []
+      "rotation": 90,
+      "fit": "contain",
+      "items": [
+        {
+          "id": "publi-tv2",
+          "title": "Publi Principal",
+          "type": "video",
+          "url": "media/publi.mp4",
+          "rotation": 0,
+          "duration": 10,
+          "active": true
+        }
+      ]
     },
     "tv3": {
+      "name": "TV 3",
       "enabled": true,
-      "items": []
+      "rotation": 180,
+      "fit": "contain",
+      "items": [
+        {
+          "id": "publi-tv3",
+          "title": "Publi Principal",
+          "type": "video",
+          "url": "media/publi.mp4",
+          "rotation": 0,
+          "duration": 10,
+          "active": true
+        }
+      ]
     },
     "tv4": {
+      "name": "TV 4",
       "enabled": true,
-      "items": []
+      "rotation": 270,
+      "fit": "contain",
+      "items": [
+        {
+          "id": "publi-tv4",
+          "title": "Publi Principal",
+          "type": "video",
+          "url": "media/publi.mp4",
+          "rotation": 0,
+          "duration": 10,
+          "active": true
+        }
+      ]
     }
   }
 }
