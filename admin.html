@@ -148,13 +148,23 @@
 
         .item-row.paused { opacity: 0.45; }
 
-        .thumb {
+        .thumb-wrap {
             width: 82px;
             height: 48px;
-            object-fit: cover;
             border-radius: 6px;
             background: #000;
             flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.2s ease;
         }
 
         .item-main { flex: 1; min-width: 0; }
@@ -288,6 +298,18 @@
             }
         };
 
+        function normalizeRotation(deg) {
+            const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
+            return [0, 90, 180, 270].includes(r) ? r : 0;
+        }
+
+        function getThumbTransform(deg, isRotated90or270) {
+            const rot = normalizeRotation(deg);
+            // En miniatura 82x48 (ratio ~1.7), escalar un poco al girar 90/270 evita que se vea diminuto
+            const scale = isRotated90or270 ? 1.45 : 1;
+            return `rotate(${rot}deg) scale(${scale})`;
+        }
+
         function notify(msg, ms = 3200) {
             const el = document.getElementById('toast');
             el.textContent = msg;
@@ -410,6 +432,7 @@
                         type: isVideo ? 'video' : 'image',
                         url: targetPath,
                         duration: 10,
+                        rotation: 0,
                         active: true
                     });
 
@@ -480,28 +503,34 @@
             }
 
             screenObj.items.forEach((item, idx) => {
+                const rot = normalizeRotation(item.rotation);
+                item.rotation = rot;
+                const isSideways = rot === 90 || rot === 270;
+
                 const row = document.createElement('div');
                 row.className = `item-row ${item.active === false ? 'paused' : ''}`;
 
                 const srcUrl = `/${item.url.replace(/^\/+/, '')}`;
+                const styleAttr = `style="transform: ${getThumbTransform(rot, isSideways)};"`;
                 const preview = item.type === 'video'
-                    ? `<video src="${srcUrl}" class="thumb" muted></video>`
-                    : `<img src="${srcUrl}" class="thumb">`;
+                    ? `<video src="${srcUrl}" class="thumb" ${styleAttr} muted></video>`
+                    : `<img src="${srcUrl}" class="thumb" ${styleAttr}>`;
 
                 const durHtml = item.type === 'image'
                     ? `<span>Segundos: <input type="number" min="2" max="120" value="${item.duration || 10}" style="width: 62px; padding: 3px 6px; display: inline-block;" onchange="changeDuration(${idx}, this.value)"></span>`
                     : `<span>Video completo</span>`;
 
                 row.innerHTML = `
-                    ${preview}
+                    <div class="thumb-wrap">${preview}</div>
                     <div class="item-main">
                         <div class="item-name">${item.name}</div>
                         <div class="item-sub">
-                            <strong style="color: var(--accent);">${item.type.toUpperCase()}</strong>
+                            <strong style="color: var(--accent);">${item.type.toUpperCase()} · ${rot}°</strong>
                             ${durHtml}
                         </div>
                     </div>
                     <div class="item-controls">
+                        <button class="btn btn-sm" title="Girar 90°" onclick="rotateItem(${idx})">↻ ${rot}°</button>
                         <button class="btn btn-sm" onclick="moveRow(${idx}, -1)">↑</button>
                         <button class="btn btn-sm" onclick="moveRow(${idx}, 1)">↓</button>
                         <button class="btn btn-sm" onclick="toggleItem(${idx})">${item.active === false ? 'Activar' : 'Pausar'}</button>
@@ -510,6 +539,12 @@
                 `;
                 container.appendChild(row);
             });
+        }
+
+        function rotateItem(idx) {
+            const item = db.screens[currentTv].items[idx];
+            item.rotation = (normalizeRotation(item.rotation) + 90) % 360;
+            renderTvView();
         }
 
         function moveRow(idx, step) {
