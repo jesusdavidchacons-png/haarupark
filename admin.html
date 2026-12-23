@@ -32,7 +32,7 @@
             height: 100vh;
             object-fit: contain;
             opacity: 0;
-            transition: opacity 0.8s ease-in-out, transform 0.25s ease;
+            transition: opacity 0.8s ease-in-out;
             z-index: 1;
             transform-origin: center center;
             will-change: transform, opacity;
@@ -93,7 +93,7 @@
             position: fixed;
             top: 16px;
             left: 16px;
-            background: rgba(180, 30, 30, 0.85);
+            background: rgba(180, 30, 30, 0.9);
             color: #fff;
             padding: 10px 14px;
             border-radius: 8px;
@@ -101,6 +101,7 @@
             z-index: 700;
             display: none;
             max-width: 90vw;
+            white-space: pre-line;
         }
 
         #fs-btn {
@@ -168,13 +169,8 @@
             const stageW = stage.clientWidth || window.innerWidth;
             const stageH = stage.clientHeight || window.innerHeight;
 
-            // Si el elemento tiene 100vw x 100vh centrado con translate(-50%, -50%):
-            // Al rotar 90° o 270°, el ancho y alto se intercambian dentro del contenedor.
-            // Escalamos para que todo el contenido quepa sin recortarse ni desbordar.
             let scale = 1;
             if (rot === 90 || rot === 270) {
-                // La caja original es stageW x stageH; tras girar 90°, ocupa stageH de ancho y stageW de alto.
-                // Para encajar exactamente dentro de stageW x stageH:
                 scale = Math.min(stageW / stageH, stageH / stageW);
             }
 
@@ -200,8 +196,13 @@
 
         function resolveMediaUrl(rawUrl) {
             if (!rawUrl) return '';
-            if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl;
-            const clean = rawUrl.replace(/^\/+/, '');
+            const trimmed = String(rawUrl).trim();
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            if (trimmed.startsWith('/')) return trimmed;
+            if (trimmed.startsWith('../')) return trimmed;
+
+            const clean = trimmed.replace(/^\.\//, '').replace(/^\/+/, '');
+            // Si el HTML está en /tv/, apunta a la raíz del repo (ej. ../media/publi.mp4)
             return `../${clean}`;
         }
 
@@ -209,6 +210,11 @@
             if (!videoEl) return;
             videoEl.muted = true;
             videoEl.defaultMuted = true;
+
+            if (videoEl.readyState === 0) {
+                videoEl.load();
+            }
+
             const promise = videoEl.play();
             if (promise !== undefined) {
                 promise.then(() => {
@@ -269,7 +275,11 @@
                 const activeItems = isEnabled
                     ? rawItems
                         .filter(item => item.active !== false)
-                        .map(item => ({ ...item, rotation: normalizeRotation(item.rotation) }))
+                        .map(item => ({
+                            ...item,
+                            type: (item.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(item.url || '') ? 'video' : 'image')).toLowerCase(),
+                            rotation: normalizeRotation(item.rotation)
+                        }))
                     : [];
 
                 const signature = JSON.stringify({
@@ -299,13 +309,12 @@
                 return;
             }
 
-            playlist.forEach(item => {
+            playlist.forEach((item, idx) => {
                 let el;
                 const finalSrc = resolveMediaUrl(item.url);
 
                 if (item.type === 'video') {
                     el = document.createElement('video');
-                    el.src = finalSrc;
                     el.muted = true;
                     el.defaultMuted = true;
                     el.autoplay = true;
@@ -315,9 +324,14 @@
                     el.playsInline = true;
                     el.preload = 'auto';
 
+                    const source = document.createElement('source');
+                    source.src = finalSrc;
+                    source.type = 'video/mp4';
+                    el.appendChild(source);
+
                     el.oncanplay = () => {
                         applySlideTransform(el, item.rotation);
-                        if (el.classList.contains('active') && el.paused) {
+                        if (idx === currentIndex && el.paused) {
                             forcePlayVideo(el);
                         }
                     };
@@ -327,7 +341,8 @@
                     };
 
                     el.onerror = () => {
-                        showError(`No se pudo cargar o reproducir el video: ${item.url} (revisa ruta o formato MP4 H.264).`);
+                        const code = el.error ? el.error.code : 'desconocido';
+                        showError(`Video falló (código ${code}): ${item.url}\nRuta probada: ${finalSrc}`);
                     };
                 } else {
                     el = document.createElement('img');
@@ -336,7 +351,7 @@
                         applySlideTransform(el, item.rotation);
                     };
                     el.onerror = () => {
-                        showError(`No se encontró la imagen: ${item.url}`);
+                        showError(`No se encontró la imagen: ${item.url}\nRuta probada: ${finalSrc}`);
                     };
                 }
 
@@ -374,6 +389,7 @@
 
                 if (elements.length === 1) {
                     el.loop = true;
+                    el.onended = null;
                 } else {
                     el.loop = false;
                     el.onended = nextItem;
