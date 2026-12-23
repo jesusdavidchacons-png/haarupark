@@ -9,9 +9,11 @@
         html, body {
             width: 100%; height: 100%;
             background: #000; color: #fff;
-            overflow: hidden; cursor: none;
+            overflow: hidden;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
+        body.kiosk { cursor: none; }
+
         #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
         .slide {
             position: absolute; top: 50%; left: 50%;
@@ -27,7 +29,7 @@
         #setup-screen {
             position: fixed; inset: 0; background: #0c0e12;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 24px; text-align: center; z-index: 500; cursor: default;
+            padding: 24px; text-align: center; z-index: 500;
         }
         #setup-screen.hidden { display: none; }
         .tv-grid { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 14px; max-width: 440px; width: 100%; margin-top: 20px; }
@@ -37,8 +39,23 @@
         }
         .tv-btn:hover, .tv-btn:focus { background: #fff; color: #000; outline: none; }
 
+        #controls {
+            position: fixed; top: 14px; right: 14px; z-index: 650;
+            display: flex; gap: 6px; align-items: center;
+            background: rgba(15, 18, 24, 0.82); border: 1px solid rgba(255,255,255,0.18);
+            padding: 6px 8px; border-radius: 10px;
+            transition: opacity 0.35s ease;
+        }
+        #controls.auto-hide { opacity: 0; pointer-events: none; }
+        #controls button, #controls span {
+            font-size: 12px; color: #fff; background: #1f2530; border: 1px solid #374151;
+            border-radius: 6px; padding: 6px 9px; cursor: pointer;
+        }
+        #controls span { background: transparent; border: none; cursor: default; color: #cbd5e1; }
+        #controls button:hover { background: #fff; color: #000; }
+
         #debug-msg {
-            position: fixed; top: 16px; left: 16px;
+            position: fixed; top: 60px; left: 16px;
             background: rgba(180, 30, 30, 0.92); color: #fff;
             padding: 10px 14px; border-radius: 8px; font-size: 13px;
             z-index: 700; display: none; max-width: 92vw; white-space: pre-line;
@@ -64,6 +81,14 @@
         </div>
     </div>
 
+    <div id="controls">
+        <span id="hud-info">TV • 0°</span>
+        <button onclick="stepRot(-90)" title="Girar izquierda">↺ -90°</button>
+        <button onclick="stepRot(90)" title="Girar derecha">↻ +90°</button>
+        <button onclick="resetLocalRot()" title="Usar JSON">JSON</button>
+        <button onclick="openSetup()" title="Cambiar TV">TV</button>
+    </div>
+
     <div id="debug-msg"></div>
     <div id="stage"></div>
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
@@ -71,10 +96,12 @@
     <script>
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
-        const overrideRot = params.get('rot');
+        const urlRot = params.get('rot');
 
         const stage = document.getElementById('stage');
         const setupScreen = document.getElementById('setup-screen');
+        const controls = document.getElementById('controls');
+        const hudInfo = document.getElementById('hud-info');
         const fsBtn = document.getElementById('fs-btn');
         const debugMsg = document.getElementById('debug-msg');
 
@@ -83,11 +110,55 @@
         let elements = [];
         let currentIndex = 0;
         let timer = null;
+        let hideControlsTimer = null;
         let screenConfig = { rotation: 0, fit: 'contain' };
 
         function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
             return [0, 90, 180, 270].includes(r) ? r : 0;
+        }
+
+        function getLocalRotKey() {
+            return `haru_rot_${screenId || 'default'}`;
+        }
+
+        function getEffectiveBaseRot() {
+            if (urlRot !== null) return normRot(urlRot);
+            const saved = localStorage.getItem(getLocalRotKey());
+            if (saved !== null && saved !== '') return normRot(saved);
+            return normRot(screenConfig.rotation);
+        }
+
+        function updateHud() {
+            const base = getEffectiveBaseRot();
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}°`;
+        }
+
+        function stepRot(delta) {
+            const next = normRot(getEffectiveBaseRot() + delta);
+            localStorage.setItem(getLocalRotKey(), String(next));
+            refreshTransforms();
+            bumpControls();
+        }
+
+        function resetLocalRot() {
+            localStorage.removeItem(getLocalRotKey());
+            refreshTransforms();
+            bumpControls();
+        }
+
+        function openSetup() {
+            setupScreen.classList.remove('hidden');
+        }
+
+        function bumpControls() {
+            controls.classList.remove('auto-hide');
+            document.body.classList.remove('kiosk');
+            clearTimeout(hideControlsTimer);
+            hideControlsTimer = setTimeout(() => {
+                controls.classList.add('auto-hide');
+                document.body.classList.add('kiosk');
+            }, 6000);
         }
 
         function resolveUrl(raw) {
@@ -102,16 +173,17 @@
         function clearError() { debugMsg.style.display = 'none'; }
 
         function applyTransform(el, itemRot) {
-            const baseRot = overrideRot !== null ? normRot(overrideRot) : normRot(screenConfig.rotation);
-            const rot = normRot(baseRot + normRot(itemRot));
+            const rot = normRot(getEffectiveBaseRot() + normRot(itemRot));
             const w = stage.clientWidth || window.innerWidth;
             const h = stage.clientHeight || window.innerHeight;
             const scale = (rot === 90 || rot === 270) ? Math.min(w / h, h / w) : 1;
             el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`;
+            updateHud();
         }
 
         function refreshTransforms() {
             elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
+            updateHud();
         }
 
         function forcePlay(videoEl) {
@@ -128,6 +200,7 @@
             screenId = id;
             localStorage.setItem('haru_screen_id', id);
             setupScreen.classList.add('hidden');
+            updateHud();
             enterFullscreen();
             startPlayer();
         }
@@ -136,6 +209,7 @@
         else startPlayer();
 
         function startPlayer() {
+            updateHud();
             fetchPlaylist();
             setInterval(fetchPlaylist, 15000);
             if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
@@ -172,6 +246,8 @@
                     lastSig = sig;
                     playlist = items;
                     renderStage();
+                } else {
+                    refreshTransforms();
                 }
             } catch {
                 showError('Sin conexión con ../playlist.json');
@@ -243,6 +319,7 @@
         function unlock() {
             const el = elements[currentIndex];
             if (el && el.tagName === 'VIDEO' && el.paused) forcePlay(el);
+            bumpControls();
         }
 
         function enterFullscreen() {
@@ -253,8 +330,10 @@
         }
 
         window.addEventListener('resize', refreshTransforms);
+        window.addEventListener('mousemove', bumpControls, { passive: true });
         ['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
         setTimeout(() => fsBtn.classList.add('hidden'), 7000);
+        bumpControls();
     </script>
 </body>
 </html>
