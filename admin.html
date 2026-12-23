@@ -2,575 +2,426 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Haru Park • Subir y Programar TVs</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Haru Park • Pantalla TV</title>
     <style>
-        :root {
-            --bg: #0d0f13;
-            --card: #161920;
-            --border: #282d38;
-            --text: #f3f4f6;
-            --muted: #9ca3af;
-            --accent: #22c55e;
-            --accent-hover: #16a34a;
-            --danger: #ef4444;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            padding: 20px;
-            max-width: 920px;
-            margin: 0 auto;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding-bottom: 18px;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 22px;
-        }
-
-        h1 { font-size: 20px; font-weight: 600; }
-        .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
-
-        .btn {
-            background: var(--card);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 10px 15px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.2s;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .btn:hover { border-color: #4b5563; }
-        .btn-primary { background: var(--accent); color: #000; border: none; font-weight: 600; }
-        .btn-primary:hover { background: var(--accent-hover); }
-        .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
-        .btn-sm { padding: 6px 10px; font-size: 12px; }
-
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 18px;
-            margin-bottom: 18px;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-
-        @media (max-width: 600px) {
-            .grid-2 { grid-template-columns: 1fr; }
-        }
-
-        label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-
-        input[type="text"],
-        input[type="password"],
-        input[type="number"] {
-            width: 100%;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-
-        input:focus { outline: none; border-color: var(--accent); }
-
-        .tv-tabs {
-            display: flex;
-            gap: 8px;
-            overflow-x: auto;
-            margin-bottom: 18px;
-        }
-
-        .tv-tab {
-            padding: 10px 16px;
-            border-radius: 8px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--muted);
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .tv-tab.active {
-            background: #ffffff;
-            color: #000000;
-            border-color: #ffffff;
-        }
-
-        .upload-box {
-            border: 2px dashed var(--border);
-            border-radius: 12px;
-            padding: 26px;
-            text-align: center;
-            cursor: pointer;
-            margin-bottom: 18px;
-            transition: 0.2s;
-        }
-
-        .upload-box:hover {
-            border-color: var(--accent);
-            background: rgba(34, 197, 94, 0.05);
-        }
-
-        .item-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: 10px;
-            margin-bottom: 10px;
-        }
-
-        .item-row.paused { opacity: 0.45; }
-
-        .thumb-wrap {
-            width: 82px;
-            height: 48px;
-            border-radius: 6px;
-            background: #000;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-
-        .thumb {
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            transition: transform 0.2s ease;
-        }
-
-        .item-main { flex: 1; min-width: 0; }
-        .item-name {
-            font-size: 14px;
-            font-weight: 500;
-            white-space: nowrap;
+            background-color: #000000;
+            color: #ffffff;
             overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .item-sub {
-            font-size: 12px;
-            color: var(--muted);
-            margin-top: 4px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
+            cursor: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
-        .item-controls {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
+        #stage {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000000;
+            overflow: hidden;
         }
 
-        .screen-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 16px;
+        .slide {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 0.8s ease-in-out, transform 0.25s ease;
+            z-index: 1;
+            transform-origin: center center;
+            will-change: transform, opacity;
         }
 
-        #toast {
+        .slide.active {
+            opacity: 1;
+            z-index: 2;
+        }
+
+        #setup-screen {
             position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: #1f2937;
-            color: #fff;
-            border: 1px solid var(--border);
-            padding: 12px 18px;
-            border-radius: 10px;
-            font-size: 14px;
-            z-index: 999;
+            inset: 0;
+            background: #0c0e12;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            z-index: 500;
+            cursor: default;
+        }
+
+        #setup-screen.hidden {
             display: none;
         }
 
-        .hidden { display: none !important; }
+        .tv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(140px, 1fr));
+            gap: 14px;
+            max-width: 440px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .tv-btn {
+            background: #171a21;
+            color: #ffffff;
+            border: 1px solid #2d3340;
+            padding: 18px 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tv-btn:hover,
+        .tv-btn:focus {
+            background: #ffffff;
+            color: #000000;
+            outline: none;
+        }
+
+        #debug-msg {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: rgba(180, 30, 30, 0.85);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 700;
+            display: none;
+            max-width: 90vw;
+        }
+
+        #fs-btn {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            background: rgba(20, 20, 20, 0.75);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 600;
+            cursor: pointer;
+            transition: opacity 0.4s ease;
+        }
+
+        #fs-btn.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
-    <header>
-        <div>
-            <h1>Control de Televisores • Haru Park</h1>
-            <div class="sub" id="repo-status">Conecta tu repositorio de GitHub para empezar</div>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn" onclick="toggleConfig()">⚙ GitHub</button>
-            <button class="btn btn-primary" id="publish-btn" onclick="publishPlaylist()">Guardar y Publicar</button>
-        </div>
-    </header>
-
-    <!-- CONFIGURACIÓN DE GITHUB -->
-    <div id="config-card" class="card hidden">
-        <h2 style="font-size: 16px; margin-bottom: 12px;">Datos de GitHub</h2>
-        <div class="grid-2" style="margin-bottom: 12px;">
-            <div>
-                <label>Usuario u Organización (Owner)</label>
-                <input type="text" id="gh-owner" placeholder="ej. jesus-chacon">
-            </div>
-            <div>
-                <label>Nombre del Repositorio</label>
-                <input type="text" id="gh-repo" placeholder="ej. haarupark">
-            </div>
-        </div>
-        <div style="margin-bottom: 14px;">
-            <label>Personal Access Token (Classic con permiso repo)</label>
-            <input type="password" id="gh-token" placeholder="ghp_...">
-        </div>
-        <button class="btn btn-primary" onclick="saveConfig()">Guardar Conexión</button>
-    </div>
-
-    <!-- PESTAÑAS DE TELEVISORES -->
-    <div class="tv-tabs">
-        <button class="tv-tab active" onclick="switchTv('tv1', this)">TV 1</button>
-        <button class="tv-tab" onclick="switchTv('tv2', this)">TV 2</button>
-        <button class="tv-tab" onclick="switchTv('tv3', this)">TV 3</button>
-        <button class="tv-tab" onclick="switchTv('tv4', this)">TV 4</button>
-    </div>
-
-    <!-- SUBIR VIDEO O IMAGEN -->
-    <div class="upload-box" onclick="document.getElementById('media-file').click()">
-        <input type="file" id="media-file" accept="video/mp4,image/*" class="hidden" onchange="uploadMedia(event)">
-        <p style="font-size: 15px; font-weight: 600;">+ Subir Video (MP4) o Imagen para <span id="upload-tv-label">TV 1</span></p>
-        <p style="font-size: 12px; color: var(--muted); margin-top: 4px;">
-            Se sube a <code>/media/</code> en tu repositorio y se añade a la lista automáticamente.
+    <div id="setup-screen" class="hidden">
+        <h1 style="font-size: 24px; font-weight: 600;">Haru Park TV</h1>
+        <p style="color: #9ca3af; font-size: 14px; margin-top: 6px;">
+            Selecciona qué televisor es este (quedará guardado):
         </p>
-    </div>
-
-    <!-- LISTA DE REPRODUCCIÓN DEL TV ACTUAL -->
-    <div class="card">
-        <div class="screen-top">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <h2 style="font-size: 16px;" id="current-tv-title">Lista de TV 1</h2>
-                <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: var(--text);">
-                    <input type="checkbox" id="tv-enabled-toggle" onchange="toggleTvEnabled(this.checked)">
-                    Pantalla activa
-                </label>
-            </div>
-            <a id="open-tv-link" href="/tv/?screen=tv1" target="_blank" class="btn btn-sm">Abrir TV ↗</a>
+        <div class="tv-grid">
+            <button class="tv-btn" onclick="bindScreen('tv1')">TV 1</button>
+            <button class="tv-btn" onclick="bindScreen('tv2')">TV 2</button>
+            <button class="tv-btn" onclick="bindScreen('tv3')">TV 3</button>
+            <button class="tv-btn" onclick="bindScreen('tv4')">TV 4</button>
         </div>
-        <div id="items-list"></div>
     </div>
 
-    <div id="toast"></div>
+    <div id="debug-msg"></div>
+    <div id="stage"></div>
+    <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
-        let ghConfig = JSON.parse(localStorage.getItem('haarupark_tv_gh') || '{}');
-        let currentTv = 'tv1';
-        let playlistSha = '';
-        let db = {
-            updatedAt: Date.now(),
-            screens: {
-                tv1: { enabled: true, items: [] },
-                tv2: { enabled: true, items: [] },
-                tv3: { enabled: true, items: [] },
-                tv4: { enabled: true, items: [] }
-            }
-        };
+        const params = new URLSearchParams(window.location.search);
+        let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
+
+        const stage = document.getElementById('stage');
+        const setupScreen = document.getElementById('setup-screen');
+        const fsBtn = document.getElementById('fs-btn');
+        const debugMsg = document.getElementById('debug-msg');
+
+        let lastStateSignature = '';
+        let playlist = [];
+        let elements = [];
+        let currentIndex = 0;
+        let timer = null;
 
         function normalizeRotation(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
             return [0, 90, 180, 270].includes(r) ? r : 0;
         }
 
-        function getThumbTransform(deg, isRotated90or270) {
-            const rot = normalizeRotation(deg);
-            // En miniatura 82x48 (ratio ~1.7), escalar un poco al girar 90/270 evita que se vea diminuto
-            const scale = isRotated90or270 ? 1.45 : 1;
-            return `rotate(${rot}deg) scale(${scale})`;
-        }
+        function applySlideTransform(el, rotationDeg) {
+            const rot = normalizeRotation(rotationDeg);
+            const stageW = stage.clientWidth || window.innerWidth;
+            const stageH = stage.clientHeight || window.innerHeight;
 
-        function notify(msg, ms = 3200) {
-            const el = document.getElementById('toast');
-            el.textContent = msg;
-            el.style.display = 'block';
-            setTimeout(() => { el.style.display = 'none'; }, ms);
-        }
-
-        function toggleConfig() {
-            document.getElementById('config-card').classList.toggle('hidden');
-        }
-
-        function saveConfig() {
-            ghConfig = {
-                owner: document.getElementById('gh-owner').value.trim(),
-                repo: document.getElementById('gh-repo').value.trim(),
-                token: document.getElementById('gh-token').value.trim()
-            };
-            localStorage.setItem('haarupark_tv_gh', JSON.stringify(ghConfig));
-            document.getElementById('config-card').classList.add('hidden');
-            loadPlaylist();
-        }
-
-        function switchTv(tvId, tabBtn) {
-            currentTv = tvId;
-            document.querySelectorAll('.tv-tab').forEach(btn => btn.classList.remove('active'));
-            tabBtn.classList.add('active');
-
-            const label = tvId.toUpperCase();
-            document.getElementById('upload-tv-label').textContent = label;
-            document.getElementById('current-tv-title').textContent = `Lista de ${label}`;
-            document.getElementById('open-tv-link').href = `/tv/?screen=${tvId}`;
-
-            if (!db.screens[currentTv]) {
-                db.screens[currentTv] = { enabled: true, items: [] };
-            }
-            renderTvView();
-        }
-
-        async function loadPlaylist() {
-            if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
-                document.getElementById('config-card').classList.remove('hidden');
-                return;
+            // Si el elemento tiene 100vw x 100vh centrado con translate(-50%, -50%):
+            // Al rotar 90° o 270°, el ancho y alto se intercambian dentro del contenedor.
+            // Escalamos para que todo el contenido quepa sin recortarse ni desbordar.
+            let scale = 1;
+            if (rot === 90 || rot === 270) {
+                // La caja original es stageW x stageH; tras girar 90°, ocupa stageH de ancho y stageW de alto.
+                // Para encajar exactamente dentro de stageW x stageH:
+                scale = Math.min(stageW / stageH, stageH / stageW);
             }
 
-            document.getElementById('gh-owner').value = ghConfig.owner;
-            document.getElementById('gh-repo').value = ghConfig.repo;
-            document.getElementById('gh-token').value = ghConfig.token;
-            document.getElementById('repo-status').textContent = `Conectado a ${ghConfig.owner}/${ghConfig.repo}`;
+            el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`;
+        }
 
-            try {
-                const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/playlist.json?t=${Date.now()}`;
-                const res = await fetch(url, {
-                    headers: { Authorization: `Bearer ${ghConfig.token}` }
-                });
-                if (!res.ok) throw new Error('No se pudo leer playlist.json');
-
-                const fileData = await res.json();
-                playlistSha = fileData.sha;
-                const jsonText = decodeURIComponent(escape(atob(fileData.content)));
-                db = JSON.parse(jsonText);
-
-                if (!db.screens[currentTv]) {
-                    db.screens[currentTv] = { enabled: true, items: [] };
+        function refreshAllTransforms() {
+            elements.forEach((el, idx) => {
+                if (playlist[idx]) {
+                    applySlideTransform(el, playlist[idx].rotation);
                 }
-                renderTvView();
-                notify('Lista cargada desde GitHub');
-            } catch (err) {
-                console.error(err);
-                notify('Error conectando con GitHub. Revisa tus datos.');
-            }
-        }
-
-        async function uploadMedia(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
-                alert('Primero configura tu usuario, repositorio y token de GitHub.');
-                document.getElementById('config-card').classList.remove('hidden');
-                return;
-            }
-
-            if (file.size > 25 * 1024 * 1024) {
-                alert('El archivo pesa más de 25 MB. Te recomiendo comprimirlo antes de subir.');
-                return;
-            }
-
-            const isVideo = file.type.startsWith('video/');
-            const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-            const targetPath = `media/${safeName}`;
-
-            notify(`Subiendo ${file.name}...`, 9000);
-
-            const reader = new FileReader();
-            reader.onload = async () => {
-                const base64 = reader.result.split(',')[1];
-                try {
-                    const putUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${targetPath}`;
-                    const res = await fetch(putUrl, {
-                        method: 'PUT',
-                        headers: {
-                            Authorization: `Bearer ${ghConfig.token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            message: `Subir ${safeName} para ${currentTv}`,
-                            content: base64
-                        })
-                    });
-
-                    if (!res.ok) throw new Error('Error subiendo archivo');
-
-                    if (!db.screens[currentTv]) {
-                        db.screens[currentTv] = { enabled: true, items: [] };
-                    }
-
-                    db.screens[currentTv].items.push({
-                        id: 'media-' + Date.now(),
-                        name: file.name,
-                        type: isVideo ? 'video' : 'image',
-                        url: targetPath,
-                        duration: 10,
-                        rotation: 0,
-                        active: true
-                    });
-
-                    renderTvView();
-                    await publishPlaylist();
-                } catch (err) {
-                    console.error(err);
-                    notify('Error al subir el archivo');
-                }
-            };
-
-            reader.readAsDataURL(file);
-            event.target.value = '';
-        }
-
-        async function publishPlaylist() {
-            const btn = document.getElementById('publish-btn');
-            btn.disabled = true;
-            btn.textContent = 'Publicando...';
-
-            db.updatedAt = Date.now();
-            const rawJson = JSON.stringify(db, null, 2);
-            const encodedJson = btoa(unescape(encodeURIComponent(rawJson)));
-
-            try {
-                const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/playlist.json`;
-                const res = await fetch(url, {
-                    method: 'PUT',
-                    headers: {
-                        Authorization: `Bearer ${ghConfig.token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        message: `Actualizar playlist (${currentTv})`,
-                        content: encodedJson,
-                        sha: playlistSha
-                    })
-                });
-
-                if (!res.ok) throw new Error('Error guardando playlist.json');
-                const updated = await res.json();
-                playlistSha = updated.content.sha;
-                notify('Publicado. Los TVs tomarán el cambio en segundos.');
-            } catch (err) {
-                console.error(err);
-                notify('Error al publicar cambios');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Guardar y Publicar';
-            }
-        }
-
-        function toggleTvEnabled(checked) {
-            db.screens[currentTv].enabled = checked;
-            renderTvView();
-        }
-
-        function renderTvView() {
-            const screenObj = db.screens[currentTv] || { enabled: true, items: [] };
-            document.getElementById('tv-enabled-toggle').checked = screenObj.enabled !== false;
-
-            const container = document.getElementById('items-list');
-            container.innerHTML = '';
-
-            if (!screenObj.items.length) {
-                container.innerHTML = '<p style="color: var(--muted); font-size: 14px; padding: 16px 0;">Aún no hay videos ni imágenes en este televisor.</p>';
-                return;
-            }
-
-            screenObj.items.forEach((item, idx) => {
-                const rot = normalizeRotation(item.rotation);
-                item.rotation = rot;
-                const isSideways = rot === 90 || rot === 270;
-
-                const row = document.createElement('div');
-                row.className = `item-row ${item.active === false ? 'paused' : ''}`;
-
-                const srcUrl = `/${item.url.replace(/^\/+/, '')}`;
-                const styleAttr = `style="transform: ${getThumbTransform(rot, isSideways)};"`;
-                const preview = item.type === 'video'
-                    ? `<video src="${srcUrl}" class="thumb" ${styleAttr} muted></video>`
-                    : `<img src="${srcUrl}" class="thumb" ${styleAttr}>`;
-
-                const durHtml = item.type === 'image'
-                    ? `<span>Segundos: <input type="number" min="2" max="120" value="${item.duration || 10}" style="width: 62px; padding: 3px 6px; display: inline-block;" onchange="changeDuration(${idx}, this.value)"></span>`
-                    : `<span>Video completo</span>`;
-
-                row.innerHTML = `
-                    <div class="thumb-wrap">${preview}</div>
-                    <div class="item-main">
-                        <div class="item-name">${item.name}</div>
-                        <div class="item-sub">
-                            <strong style="color: var(--accent);">${item.type.toUpperCase()} · ${rot}°</strong>
-                            ${durHtml}
-                        </div>
-                    </div>
-                    <div class="item-controls">
-                        <button class="btn btn-sm" title="Girar 90°" onclick="rotateItem(${idx})">↻ ${rot}°</button>
-                        <button class="btn btn-sm" onclick="moveRow(${idx}, -1)">↑</button>
-                        <button class="btn btn-sm" onclick="moveRow(${idx}, 1)">↓</button>
-                        <button class="btn btn-sm" onclick="toggleItem(${idx})">${item.active === false ? 'Activar' : 'Pausar'}</button>
-                        <button class="btn btn-sm btn-danger" onclick="removeItem(${idx})">✕</button>
-                    </div>
-                `;
-                container.appendChild(row);
             });
         }
 
-        function rotateItem(idx) {
-            const item = db.screens[currentTv].items[idx];
-            item.rotation = (normalizeRotation(item.rotation) + 90) % 360;
-            renderTvView();
+        function showError(text) {
+            debugMsg.textContent = text;
+            debugMsg.style.display = 'block';
         }
 
-        function moveRow(idx, step) {
-            const list = db.screens[currentTv].items;
-            const target = idx + step;
-            if (target < 0 || target >= list.length) return;
-            [list[idx], list[target]] = [list[target], list[idx]];
-            renderTvView();
+        function clearError() {
+            debugMsg.style.display = 'none';
         }
 
-        function changeDuration(idx, val) {
-            db.screens[currentTv].items[idx].duration = parseInt(val, 10) || 10;
+        function resolveMediaUrl(rawUrl) {
+            if (!rawUrl) return '';
+            if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl;
+            const clean = rawUrl.replace(/^\/+/, '');
+            return `../${clean}`;
         }
 
-        function toggleItem(idx) {
-            const item = db.screens[currentTv].items[idx];
-            item.active = item.active === false ? true : false;
-            renderTvView();
+        function forcePlayVideo(videoEl) {
+            if (!videoEl) return;
+            videoEl.muted = true;
+            videoEl.defaultMuted = true;
+            const promise = videoEl.play();
+            if (promise !== undefined) {
+                promise.then(() => {
+                    clearError();
+                }).catch(() => {
+                    showError('Autoplay bloqueado: presiona un botón del control o toca la pantalla.');
+                });
+            }
         }
 
-        function removeItem(idx) {
-            db.screens[currentTv].items.splice(idx, 1);
-            renderTvView();
+        function bindScreen(id) {
+            screenId = id;
+            localStorage.setItem('haru_screen_id', id);
+            setupScreen.classList.add('hidden');
+            enterFullscreen();
+            startPlayer();
         }
 
-        window.addEventListener('DOMContentLoaded', loadPlaylist);
+        if (!screenId) {
+            setupScreen.classList.remove('hidden');
+        } else {
+            startPlayer();
+        }
+
+        function startPlayer() {
+            fetchPlaylist();
+            setInterval(fetchPlaylist, 20000);
+            keepScreenOn();
+        }
+
+        async function fetchPlaylist() {
+            if (!screenId) return;
+            try {
+                const res = await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) {
+                    showError(`Error ${res.status}: No se encuentra playlist.json en la raíz.`);
+                    return;
+                }
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (jsonErr) {
+                    showError('Error de formato en playlist.json (revisa comas o llaves).');
+                    return;
+                }
+
+                clearError();
+
+                const screenData = data.screens && data.screens[screenId];
+                if (!screenData) {
+                    showError(`No existe "${screenId}" dentro de playlist.json.`);
+                    return;
+                }
+
+                const isEnabled = screenData.enabled !== false;
+                const rawItems = Array.isArray(screenData.items) ? screenData.items : [];
+                const activeItems = isEnabled
+                    ? rawItems
+                        .filter(item => item.active !== false)
+                        .map(item => ({ ...item, rotation: normalizeRotation(item.rotation) }))
+                    : [];
+
+                const signature = JSON.stringify({
+                    updatedAt: data.updatedAt,
+                    enabled: isEnabled,
+                    items: activeItems
+                });
+
+                if (signature !== lastStateSignature) {
+                    lastStateSignature = signature;
+                    playlist = activeItems;
+                    renderStage();
+                }
+            } catch (err) {
+                showError('Sin conexión con playlist.json.');
+            }
+        }
+
+        function renderStage() {
+            clearTimeout(timer);
+            stage.innerHTML = '';
+            elements = [];
+            currentIndex = 0;
+
+            if (playlist.length === 0) {
+                showError(`Pantalla ${screenId.toUpperCase()} está vacía o desactivada.`);
+                return;
+            }
+
+            playlist.forEach(item => {
+                let el;
+                const finalSrc = resolveMediaUrl(item.url);
+
+                if (item.type === 'video') {
+                    el = document.createElement('video');
+                    el.src = finalSrc;
+                    el.muted = true;
+                    el.defaultMuted = true;
+                    el.autoplay = true;
+                    el.setAttribute('muted', '');
+                    el.setAttribute('autoplay', '');
+                    el.setAttribute('playsinline', '');
+                    el.playsInline = true;
+                    el.preload = 'auto';
+
+                    el.oncanplay = () => {
+                        applySlideTransform(el, item.rotation);
+                        if (el.classList.contains('active') && el.paused) {
+                            forcePlayVideo(el);
+                        }
+                    };
+
+                    el.onloadedmetadata = () => {
+                        applySlideTransform(el, item.rotation);
+                    };
+
+                    el.onerror = () => {
+                        showError(`No se pudo cargar o reproducir el video: ${item.url} (revisa ruta o formato MP4 H.264).`);
+                    };
+                } else {
+                    el = document.createElement('img');
+                    el.src = finalSrc;
+                    el.onload = () => {
+                        applySlideTransform(el, item.rotation);
+                    };
+                    el.onerror = () => {
+                        showError(`No se encontró la imagen: ${item.url}`);
+                    };
+                }
+
+                el.className = 'slide';
+                applySlideTransform(el, item.rotation);
+                stage.appendChild(el);
+                elements.push(el);
+            });
+
+            playItem(0);
+        }
+
+        function playItem(index) {
+            clearTimeout(timer);
+            if (elements.length === 0) return;
+
+            elements.forEach((el, i) => {
+                if (i !== index) {
+                    el.classList.remove('active');
+                    if (el.tagName === 'VIDEO') {
+                        el.pause();
+                        el.currentTime = 0;
+                    }
+                }
+            });
+
+            const item = playlist[index];
+            const el = elements[index];
+            applySlideTransform(el, item.rotation);
+            el.classList.add('active');
+
+            if (item.type === 'video') {
+                el.currentTime = 0;
+                forcePlayVideo(el);
+
+                if (elements.length === 1) {
+                    el.loop = true;
+                } else {
+                    el.loop = false;
+                    el.onended = nextItem;
+                }
+            } else if (elements.length > 1) {
+                const seconds = parseInt(item.duration, 10) || 10;
+                timer = setTimeout(nextItem, seconds * 1000);
+            }
+        }
+
+        function nextItem() {
+            currentIndex = (currentIndex + 1) % elements.length;
+            playItem(currentIndex);
+        }
+
+        function unlockActiveVideo() {
+            const activeEl = elements[currentIndex];
+            if (activeEl && activeEl.tagName === 'VIDEO' && activeEl.paused) {
+                forcePlayVideo(activeEl);
+            }
+        }
+
+        window.addEventListener('resize', refreshAllTransforms);
+        window.addEventListener('keydown', unlockActiveVideo);
+        window.addEventListener('click', unlockActiveVideo);
+        window.addEventListener('touchstart', unlockActiveVideo, { passive: true });
+
+        function enterFullscreen() {
+            const docEl = document.documentElement;
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen().then(refreshAllTransforms).catch(() => {});
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+                setTimeout(refreshAllTransforms, 200);
+            }
+            fsBtn.classList.add('hidden');
+            unlockActiveVideo();
+        }
+
+        async function keepScreenOn() {
+            try {
+                if ('wakeLock' in navigator) {
+                    await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {}
+        }
+
+        setTimeout(() => fsBtn.classList.add('hidden'), 7000);
     </script>
 </body>
 </html>
