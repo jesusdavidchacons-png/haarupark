@@ -2,573 +2,443 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Restaurante • Playlist y TVs (publi.mp4)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Haru Park • Pantalla TV</title>
     <style>
-        :root {
-            --bg: #0d0f13;
-            --card: #161920;
-            --border: #282d38;
-            --text: #f3f4f6;
-            --muted: #9ca3af;
-            --accent: #22c55e;
-            --accent-hover: #16a34a;
-            --danger: #ef4444;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            background: var(--bg);
-            color: var(--text);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            min-height: 100vh;
-        }
-
-        /* ========== MODO ADMINISTRADOR ========== */
-        #admin-view {
-            max-width: 960px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding-bottom: 18px;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 20px;
-        }
-
-        h1 { font-size: 20px; font-weight: 600; }
-        .sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
-
-        .btn {
-            background: var(--card);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 9px 14px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .btn:hover { border-color: #4b5563; }
-        .btn-primary { background: var(--accent); color: #000; border: none; font-weight: 600; }
-        .btn-primary:hover { background: var(--accent-hover); }
-        .btn-danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
-        .btn-sm { padding: 6px 10px; font-size: 12px; }
-
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 18px;
-            margin-bottom: 18px;
-        }
-
-        .tv-tabs {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-        }
-
-        .tv-tab {
-            padding: 9px 15px;
-            border-radius: 8px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--muted);
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .tv-tab.active {
-            background: #ffffff;
-            color: #000000;
-            border-color: #ffffff;
-        }
-
-        .toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 16px;
-        }
-
-        .item-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: var(--bg);
-            border: 1px solid var(--border);
-            padding: 10px 12px;
-            border-radius: 10px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-        }
-
-        .item-row.paused { opacity: 0.45; }
-
-        .thumb-box {
-            width: 88px;
-            height: 52px;
-            background: #000;
-            border-radius: 6px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .thumb-media {
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            transition: transform 0.2s ease;
+            background-color: #000000;
+            color: #ffffff;
+            overflow: hidden;
+            cursor: none;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
-        .item-info { flex: 1; min-width: 180px; }
-        .item-title { font-size: 14px; font-weight: 600; }
-        .item-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
-
-        .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-
-        /* ========== MODO TV ========== */
-        #tv-view {
-            position: fixed;
-            inset: 0;
+        #stage {
+            position: relative;
             width: 100vw;
             height: 100vh;
-            background: #000;
-            overflow: hidden;
-            display: none;
-        }
-
-        #tv-stage {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            background: #000;
+            background: #000000;
             overflow: hidden;
         }
 
-        .tv-media {
+        .slide {
             position: absolute;
             top: 50%;
             left: 50%;
             width: 100vw;
             height: 100vh;
             object-fit: contain;
-            transform-origin: center center;
-            transition: transform 0.25s ease;
-        }
-
-        .tv-hud {
-            position: fixed;
-            top: 14px;
-            right: 14px;
-            z-index: 50;
-            display: flex;
-            gap: 8px;
             opacity: 0;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.8s ease-in-out;
+            z-index: 1;
+            transform-origin: center center;
+            will-change: transform, opacity;
         }
 
-        #tv-view:hover .tv-hud,
-        .tv-hud.visible {
+        .slide.active {
             opacity: 1;
+            z-index: 2;
         }
 
-        .tv-badge {
-            background: rgba(0, 0, 0, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+        #setup-screen {
+            position: fixed;
+            inset: 0;
+            background: #0c0e12;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            z-index: 500;
+            cursor: default;
+        }
+
+        #setup-screen.hidden {
+            display: none;
+        }
+
+        .tv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(140px, 1fr));
+            gap: 14px;
+            max-width: 440px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .tv-btn {
+            background: #171a21;
+            color: #ffffff;
+            border: 1px solid #2d3340;
+            padding: 18px 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tv-btn:hover,
+        .tv-btn:focus {
+            background: #ffffff;
+            color: #000000;
+            outline: none;
+        }
+
+        #debug-msg {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: rgba(180, 30, 30, 0.9);
             color: #fff;
-            padding: 7px 11px;
+            padding: 10px 14px;
             border-radius: 8px;
-            font-size: 12px;
+            font-size: 13px;
+            z-index: 700;
+            display: none;
+            max-width: 90vw;
+            white-space: pre-line;
         }
 
-        .hidden { display: none !important; }
+        #fs-btn {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            background: rgba(20, 20, 20, 0.75);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            z-index: 600;
+            cursor: pointer;
+            transition: opacity 0.4s ease;
+        }
+
+        #fs-btn.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
-    <!-- ADMINISTRADOR -->
-    <div id="admin-view">
-        <header>
-            <div>
-                <h1>Panel de TVs • Restaurante</h1>
-                <div class="sub">Playlist principal: <strong>publi.mp4</strong> • Ajusta el giro según la posición del TV</div>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button class="btn" onclick="openTvMode(currentTv)">▶ Abrir Vista TV (<span id="hdr-tv-label">TV1</span>)</button>
-                <button class="btn btn-primary" onclick="exportPlaylistJson()">Descargar playlist.json</button>
-            </div>
-        </header>
-
-        <div class="tv-tabs">
-            <button class="tv-tab active" onclick="selectTv('tv1', this)">TV 1</button>
-            <button class="tv-tab" onclick="selectTv('tv2', this)">TV 2</button>
-            <button class="tv-tab" onclick="selectTv('tv3', this)">TV 3</button>
-            <button class="tv-tab" onclick="selectTv('tv4', this)">TV 4</button>
-        </div>
-
-        <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-                <h2 style="font-size: 16px;" id="tv-panel-title">Playlist de TV 1</h2>
-                <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
-                    <input type="checkbox" id="tv-active-chk" onchange="toggleTvActive(this.checked)">
-                    TV encendido/activo
-                </label>
-            </div>
-
-            <div class="toolbar">
-                <button class="btn btn-primary btn-sm" onclick="addPubliToCurrentTv()">+ Agregar publi.mp4</button>
-                <label class="btn btn-sm" style="cursor: pointer;">
-                    + Subir/elegir video local
-                    <input type="file" accept="video/mp4,video/*,image/*" class="hidden" onchange="addLocalFile(event)">
-                </label>
-                <button class="btn btn-sm" onclick="rotateAllInTv()">↻ Girar todo el TV +90°</button>
-            </div>
-
-            <div id="playlist-container"></div>
-        </div>
-
-        <div class="card" style="font-size: 13px; color: var(--muted); line-height: 1.5;">
-            <strong style="color: var(--text);">Cómo usarlo en cada televisor del restaurante:</strong><br>
-            Abre la misma página web en el navegador del TV y agrega <code>?tv=tv1</code> (o <code>?tv=tv2</code>, <code>?tv=tv3</code>, <code>?tv=tv4</code>) al final de la URL, o pulsa <strong>Abrir Vista TV</strong>. Usa el botón <strong>↻ Girar</strong> si el video sale de lado o recortado según cómo esté montado el televisor.
+    <div id="setup-screen" class="hidden">
+        <h1 style="font-size: 24px; font-weight: 600;">Haru Park TV</h1>
+        <p style="color: #9ca3af; font-size: 14px; margin-top: 6px;">
+            Selecciona qué televisor es este (quedará guardado):
+        </p>
+        <div class="tv-grid">
+            <button class="tv-btn" onclick="bindScreen('tv1')">TV 1</button>
+            <button class="tv-btn" onclick="bindScreen('tv2')">TV 2</button>
+            <button class="tv-btn" onclick="bindScreen('tv3')">TV 3</button>
+            <button class="tv-btn" onclick="bindScreen('tv4')">TV 4</button>
         </div>
     </div>
 
-    <!-- VISTA DE TELEVISOR -->
-    <div id="tv-view">
-        <div class="tv-hud" id="tv-hud">
-            <span class="tv-badge" id="tv-status-badge">TV 1 • 0°</span>
-            <button class="btn btn-sm" onclick="rotateCurrentPlaying()">↻ Girar +90°</button>
-            <button class="btn btn-sm" onclick="requestTvFullscreen()">⛶ Pantalla completa</button>
-            <button class="btn btn-sm" onclick="exitTvMode()">⚙ Admin</button>
-        </div>
-        <div id="tv-stage"></div>
-    </div>
+    <div id="debug-msg"></div>
+    <div id="stage"></div>
+    <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
-        const STORAGE_KEY = 'restaurante_tv_playlist_v1';
-        const sessionBlobUrls = {};
+        const params = new URLSearchParams(window.location.search);
+        let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
 
-        const defaultState = {
-            updatedAt: Date.now(),
-            screens: {
-                tv1: {
-                    enabled: true,
-                    items: [
-                        { id: 'publi-1', name: 'publi.mp4', type: 'video', url: 'publi.mp4', rotation: 0, active: true }
-                    ]
-                },
-                tv2: {
-                    enabled: true,
-                    items: [
-                        { id: 'publi-2', name: 'publi.mp4', type: 'video', url: 'publi.mp4', rotation: 0, active: true }
-                    ]
-                },
-                tv3: {
-                    enabled: true,
-                    items: [
-                        { id: 'publi-3', name: 'publi.mp4', type: 'video', url: 'publi.mp4', rotation: 0, active: true }
-                    ]
-                },
-                tv4: {
-                    enabled: true,
-                    items: [
-                        { id: 'publi-4', name: 'publi.mp4', type: 'video', url: 'publi.mp4', rotation: 0, active: true }
-                    ]
-                }
-            }
-        };
+        const stage = document.getElementById('stage');
+        const setupScreen = document.getElementById('setup-screen');
+        const fsBtn = document.getElementById('fs-btn');
+        const debugMsg = document.getElementById('debug-msg');
 
-        let state = loadState();
-        let currentTv = 'tv1';
-        let tvCurrentIndex = 0;
-        let tvActiveElement = null;
+        let lastStateSignature = '';
+        let playlist = [];
+        let elements = [];
+        let currentIndex = 0;
+        let timer = null;
 
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return structuredClone(defaultState);
-                const parsed = JSON.parse(raw);
-                return parsed && parsed.screens ? parsed : structuredClone(defaultState);
-            } catch {
-                return structuredClone(defaultState);
-            }
+        function normalizeRotation(deg) {
+            const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
+            return [0, 90, 180, 270].includes(r) ? r : 0;
         }
 
-        function saveState() {
-            state.updatedAt = Date.now();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        }
+        function applySlideTransform(el, rotationDeg) {
+            const rot = normalizeRotation(rotationDeg);
+            const stageW = stage.clientWidth || window.innerWidth;
+            const stageH = stage.clientHeight || window.innerHeight;
 
-        function normDeg(deg) {
-            const d = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
-            return [0, 90, 180, 270].includes(d) ? d : 0;
-        }
-
-        function getMediaSrc(item) {
-            if (item.blobKey && sessionBlobUrls[item.blobKey]) {
-                return sessionBlobUrls[item.blobKey];
-            }
-            return item.url || 'publi.mp4';
-        }
-
-        /* ========== FUNCIONES ADMIN ========== */
-        function selectTv(tvId, btnEl) {
-            currentTv = tvId;
-            document.querySelectorAll('.tv-tab').forEach(b => b.classList.remove('active'));
-            if (btnEl) btnEl.classList.add('active');
-            document.getElementById('hdr-tv-label').textContent = tvId.toUpperCase();
-            document.getElementById('tv-panel-title').textContent = `Playlist de ${tvId.toUpperCase()}`;
-            renderAdmin();
-        }
-
-        function toggleTvActive(checked) {
-            state.screens[currentTv].enabled = checked;
-            saveState();
-            renderAdmin();
-        }
-
-        function addPubliToCurrentTv() {
-            state.screens[currentTv].items.push({
-                id: 'publi-' + Date.now(),
-                name: 'publi.mp4',
-                type: 'video',
-                url: 'publi.mp4',
-                rotation: 0,
-                active: true
-            });
-            saveState();
-            renderAdmin();
-        }
-
-        function addLocalFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const blobKey = 'blob-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-            sessionBlobUrls[blobKey] = URL.createObjectURL(file);
-            const isVideo = file.type.startsWith('video/') || file.name.toLowerCase().endsWith('.mp4');
-
-            state.screens[currentTv].items.push({
-                id: 'item-' + Date.now(),
-                name: file.name,
-                type: isVideo ? 'video' : 'image',
-                url: file.name,
-                blobKey,
-                rotation: 0,
-                active: true
-            });
-            saveState();
-            renderAdmin();
-            event.target.value = '';
-        }
-
-        function rotateItem(idx) {
-            const item = state.screens[currentTv].items[idx];
-            item.rotation = (normDeg(item.rotation) + 90) % 360;
-            saveState();
-            renderAdmin();
-        }
-
-        function rotateAllInTv() {
-            state.screens[currentTv].items.forEach(item => {
-                item.rotation = (normDeg(item.rotation) + 90) % 360;
-            });
-            saveState();
-            renderAdmin();
-        }
-
-        function toggleItemActive(idx) {
-            const item = state.screens[currentTv].items[idx];
-            item.active = item.active === false ? true : false;
-            saveState();
-            renderAdmin();
-        }
-
-        function removeItem(idx) {
-            state.screens[currentTv].items.splice(idx, 1);
-            saveState();
-            renderAdmin();
-        }
-
-        function exportPlaylistJson() {
-            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'playlist.json';
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function renderAdmin() {
-            const screen = state.screens[currentTv] || { enabled: true, items: [] };
-            document.getElementById('tv-active-chk').checked = screen.enabled !== false;
-
-            const listEl = document.getElementById('playlist-container');
-            listEl.innerHTML = '';
-
-            if (!screen.items.length) {
-                listEl.innerHTML = '<p style="color: var(--muted); font-size: 13px;">No hay videos en este televisor.</p>';
-                return;
+            let scale = 1;
+            if (rot === 90 || rot === 270) {
+                scale = Math.min(stageW / stageH, stageH / stageW);
             }
 
-            screen.items.forEach((item, idx) => {
-                const rot = normDeg(item.rotation);
-                const scale = (rot === 90 || rot === 270) ? 1.45 : 1;
-                const row = document.createElement('div');
-                row.className = `item-row ${item.active === false ? 'paused' : ''}`;
-
-                const src = getMediaSrc(item);
-                const mediaTag = item.type === 'image'
-                    ? `<img src="${src}" class="thumb-media" style="transform: rotate(${rot}deg) scale(${scale});">`
-                    : `<video src="${src}" class="thumb-media" muted playsinline style="transform: rotate(${rot}deg) scale(${scale});"></video>`;
-
-                row.innerHTML = `
-                    <div class="thumb-box">${mediaTag}</div>
-                    <div class="item-info">
-                        <div class="item-title">${item.name}</div>
-                        <div class="item-meta">Archivo: <code>${item.url}</code> • Giro: <strong>${rot}°</strong></div>
-                    </div>
-                    <div class="item-actions">
-                        <button class="btn btn-sm" onclick="rotateItem(${idx})">↻ Girar (${rot}°)</button>
-                        <button class="btn btn-sm" onclick="toggleItemActive(${idx})">${item.active === false ? 'Activar' : 'Pausar'}</button>
-                        <button class="btn btn-sm btn-danger" onclick="removeItem(${idx})">✕</button>
-                    </div>
-                `;
-                listEl.appendChild(row);
-            });
-        }
-
-        /* ========== FUNCIONES MODO TV ========== */
-        function applyTvRotation(el, deg) {
-            const rot = normDeg(deg);
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            // Al rotar 90° o 270°, escalamos para evitar recortes dentro del marco del TV
-            const scale = (rot === 90 || rot === 270) ? Math.min(w / h, h / w) : 1;
             el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`;
         }
 
-        function openTvMode(tvId) {
-            currentTv = tvId;
-            document.getElementById('admin-view').classList.add('hidden');
-            document.getElementById('tv-view').style.display = 'block';
-            tvCurrentIndex = 0;
-            playTvItem();
+        function refreshAllTransforms() {
+            elements.forEach((el, idx) => {
+                if (playlist[idx]) {
+                    applySlideTransform(el, playlist[idx].rotation);
+                }
+            });
         }
 
-        function exitTvMode() {
-            if (tvActiveElement && tvActiveElement.tagName === 'VIDEO') {
-                tvActiveElement.pause();
+        function showError(text) {
+            debugMsg.textContent = text;
+            debugMsg.style.display = 'block';
+        }
+
+        function clearError() {
+            debugMsg.style.display = 'none';
+        }
+
+        function resolveMediaUrl(rawUrl) {
+            if (!rawUrl) return '';
+            const trimmed = String(rawUrl).trim();
+            if (/^https?:\/\//i.test(trimmed)) return trimmed;
+            if (trimmed.startsWith('/')) return trimmed;
+            if (trimmed.startsWith('../')) return trimmed;
+
+            const clean = trimmed.replace(/^\.\//, '').replace(/^\/+/, '');
+            // Si el HTML está en /tv/, apunta a la raíz del repo (ej. ../media/publi.mp4)
+            return `../${clean}`;
+        }
+
+        function forcePlayVideo(videoEl) {
+            if (!videoEl) return;
+            videoEl.muted = true;
+            videoEl.defaultMuted = true;
+
+            if (videoEl.readyState === 0) {
+                videoEl.load();
             }
-            document.getElementById('tv-view').style.display = 'none';
-            document.getElementById('admin-view').classList.remove('hidden');
-            renderAdmin();
+
+            const promise = videoEl.play();
+            if (promise !== undefined) {
+                promise.then(() => {
+                    clearError();
+                }).catch(() => {
+                    showError('Autoplay bloqueado: presiona un botón del control o toca la pantalla.');
+                });
+            }
         }
 
-        function playTvItem() {
-            const stage = document.getElementById('tv-stage');
+        function bindScreen(id) {
+            screenId = id;
+            localStorage.setItem('haru_screen_id', id);
+            setupScreen.classList.add('hidden');
+            enterFullscreen();
+            startPlayer();
+        }
+
+        if (!screenId) {
+            setupScreen.classList.remove('hidden');
+        } else {
+            startPlayer();
+        }
+
+        function startPlayer() {
+            fetchPlaylist();
+            setInterval(fetchPlaylist, 20000);
+            keepScreenOn();
+        }
+
+        async function fetchPlaylist() {
+            if (!screenId) return;
+            try {
+                const res = await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) {
+                    showError(`Error ${res.status}: No se encuentra playlist.json en la raíz.`);
+                    return;
+                }
+
+                let data;
+                try {
+                    data = await res.json();
+                } catch (jsonErr) {
+                    showError('Error de formato en playlist.json (revisa comas o llaves).');
+                    return;
+                }
+
+                clearError();
+
+                const screenData = data.screens && data.screens[screenId];
+                if (!screenData) {
+                    showError(`No existe "${screenId}" dentro de playlist.json.`);
+                    return;
+                }
+
+                const isEnabled = screenData.enabled !== false;
+                const rawItems = Array.isArray(screenData.items) ? screenData.items : [];
+                const activeItems = isEnabled
+                    ? rawItems
+                        .filter(item => item.active !== false)
+                        .map(item => ({
+                            ...item,
+                            type: (item.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(item.url || '') ? 'video' : 'image')).toLowerCase(),
+                            rotation: normalizeRotation(item.rotation)
+                        }))
+                    : [];
+
+                const signature = JSON.stringify({
+                    updatedAt: data.updatedAt,
+                    enabled: isEnabled,
+                    items: activeItems
+                });
+
+                if (signature !== lastStateSignature) {
+                    lastStateSignature = signature;
+                    playlist = activeItems;
+                    renderStage();
+                }
+            } catch (err) {
+                showError('Sin conexión con playlist.json.');
+            }
+        }
+
+        function renderStage() {
+            clearTimeout(timer);
             stage.innerHTML = '';
+            elements = [];
+            currentIndex = 0;
 
-            const screen = state.screens[currentTv] || { enabled: true, items: [] };
-            const activeItems = screen.enabled === false ? [] : screen.items.filter(i => i.active !== false);
-
-            if (!activeItems.length) {
-                stage.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#9ca3af;">Sin videos activos en ${currentTv.toUpperCase()}</div>`;
+            if (playlist.length === 0) {
+                showError(`Pantalla ${screenId.toUpperCase()} está vacía o desactivada.`);
                 return;
             }
 
-            if (tvCurrentIndex >= activeItems.length) tvCurrentIndex = 0;
-            const item = activeItems[tvCurrentIndex];
-            const rot = normDeg(item.rotation);
-            const src = getMediaSrc(item);
+            playlist.forEach((item, idx) => {
+                let el;
+                const finalSrc = resolveMediaUrl(item.url);
 
-            document.getElementById('tv-status-badge').textContent = `${currentTv.toUpperCase()} • ${item.name} • ${rot}°`;
+                if (item.type === 'video') {
+                    el = document.createElement('video');
+                    el.muted = true;
+                    el.defaultMuted = true;
+                    el.autoplay = true;
+                    el.setAttribute('muted', '');
+                    el.setAttribute('autoplay', '');
+                    el.setAttribute('playsinline', '');
+                    el.playsInline = true;
+                    el.preload = 'auto';
 
-            let el;
-            if (item.type === 'image') {
-                el = document.createElement('img');
-                el.src = src;
-                el.className = 'tv-media';
-                applyTvRotation(el, rot);
+                    const source = document.createElement('source');
+                    source.src = finalSrc;
+                    source.type = 'video/mp4';
+                    el.appendChild(source);
+
+                    el.oncanplay = () => {
+                        applySlideTransform(el, item.rotation);
+                        if (idx === currentIndex && el.paused) {
+                            forcePlayVideo(el);
+                        }
+                    };
+
+                    el.onloadedmetadata = () => {
+                        applySlideTransform(el, item.rotation);
+                    };
+
+                    el.onerror = () => {
+                        const code = el.error ? el.error.code : 'desconocido';
+                        showError(`Video falló (código ${code}): ${item.url}\nRuta probada: ${finalSrc}`);
+                    };
+                } else {
+                    el = document.createElement('img');
+                    el.src = finalSrc;
+                    el.onload = () => {
+                        applySlideTransform(el, item.rotation);
+                    };
+                    el.onerror = () => {
+                        showError(`No se encontró la imagen: ${item.url}\nRuta probada: ${finalSrc}`);
+                    };
+                }
+
+                el.className = 'slide';
+                applySlideTransform(el, item.rotation);
                 stage.appendChild(el);
-                tvActiveElement = el;
-                setTimeout(() => {
-                    tvCurrentIndex = (tvCurrentIndex + 1) % activeItems.length;
-                    playTvItem();
-                }, 10000);
-            } else {
-                el = document.createElement('video');
-                el.src = src;
-                el.className = 'tv-media';
-                el.muted = true;
-                el.autoplay = true;
-                el.playsInline = true;
-                el.loop = activeItems.length === 1;
-                applyTvRotation(el, rot);
-                el.onended = () => {
-                    tvCurrentIndex = (tvCurrentIndex + 1) % activeItems.length;
-                    playTvItem();
-                };
-                el.play().catch(() => {});
-                stage.appendChild(el);
-                tvActiveElement = el;
+                elements.push(el);
+            });
+
+            playItem(0);
+        }
+
+        function playItem(index) {
+            clearTimeout(timer);
+            if (elements.length === 0) return;
+
+            elements.forEach((el, i) => {
+                if (i !== index) {
+                    el.classList.remove('active');
+                    if (el.tagName === 'VIDEO') {
+                        el.pause();
+                        el.currentTime = 0;
+                    }
+                }
+            });
+
+            const item = playlist[index];
+            const el = elements[index];
+            applySlideTransform(el, item.rotation);
+            el.classList.add('active');
+
+            if (item.type === 'video') {
+                el.currentTime = 0;
+                forcePlayVideo(el);
+
+                if (elements.length === 1) {
+                    el.loop = true;
+                    el.onended = null;
+                } else {
+                    el.loop = false;
+                    el.onended = nextItem;
+                }
+            } else if (elements.length > 1) {
+                const seconds = parseInt(item.duration, 10) || 10;
+                timer = setTimeout(nextItem, seconds * 1000);
             }
         }
 
-        function rotateCurrentPlaying() {
-            const screen = state.screens[currentTv];
-            const activeItems = screen.items.filter(i => i.active !== false);
-            const currentItem = activeItems[tvCurrentIndex];
-            if (!currentItem) return;
-            currentItem.rotation = (normDeg(currentItem.rotation) + 90) % 360;
-            saveState();
-            if (tvActiveElement) {
-                applyTvRotation(tvActiveElement, currentItem.rotation);
+        function nextItem() {
+            currentIndex = (currentIndex + 1) % elements.length;
+            playItem(currentIndex);
+        }
+
+        function unlockActiveVideo() {
+            const activeEl = elements[currentIndex];
+            if (activeEl && activeEl.tagName === 'VIDEO' && activeEl.paused) {
+                forcePlayVideo(activeEl);
             }
-            document.getElementById('tv-status-badge').textContent =
-                `${currentTv.toUpperCase()} • ${currentItem.name} • ${currentItem.rotation}°`;
         }
 
-        function requestTvFullscreen() {
-            const el = document.getElementById('tv-view');
-            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        window.addEventListener('resize', refreshAllTransforms);
+        window.addEventListener('keydown', unlockActiveVideo);
+        window.addEventListener('click', unlockActiveVideo);
+        window.addEventListener('touchstart', unlockActiveVideo, { passive: true });
+
+        function enterFullscreen() {
+            const docEl = document.documentElement;
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen().then(refreshAllTransforms).catch(() => {});
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+                setTimeout(refreshAllTransforms, 200);
+            }
+            fsBtn.classList.add('hidden');
+            unlockActiveVideo();
         }
 
-        window.addEventListener('resize', () => {
-            const screen = state.screens[currentTv];
-            if (!screen || !tvActiveElement) return;
-            const activeItems = screen.items.filter(i => i.active !== false);
-            const currentItem = activeItems[tvCurrentIndex];
-            if (currentItem) applyTvRotation(tvActiveElement, currentItem.rotation);
-        });
-
-        // Iniciar directamente en modo TV si la URL tiene ?tv=tv1 (o tv2, tv3, tv4)
-        const urlTv = new URLSearchParams(window.location.search).get('tv');
-        if (urlTv && defaultState.screens[urlTv]) {
-            currentTv = urlTv;
-            openTvMode(urlTv);
-        } else {
-            renderAdmin();
+        async function keepScreenOn() {
+            try {
+                if ('wakeLock' in navigator) {
+                    await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {}
         }
+
+        setTimeout(() => fsBtn.classList.add('hidden'), 7000);
     </script>
 </body>
 </html>
+
