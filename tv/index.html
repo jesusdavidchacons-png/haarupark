@@ -95,8 +95,8 @@
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
-        // === CONFIGURA AQUÍ TU WORKER DE CLOUDFLARE ===
-        const LIVE_WORKER_URL = "https://haru-tv-live.TU-SUBDOMINIO.workers.dev";
+        // === WORKER DE CLOUDFLARE ===
+        const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev"; //[span_1](start_span)[span_1](end_span)
 
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
@@ -118,7 +118,9 @@
         let screenConfig = { rotation: 0, fit: 'contain' };
         let localFitOverride = null;
 
-        // Estado del anuncio en vivo
+        let playlistInterval = null;
+        let liveInterval = null;
+
         let activeOverrideId = null;
         let overrideEndTimer = null;
 
@@ -198,7 +200,7 @@
         function resolveUrl(raw) {
             if (!raw) return '';
             const t = String(raw).trim();
-            if (/^https?:\/\//i.test(t) || t.startsWith('/')) return t;
+            if (/^(https?:\/\/|data:)/i.test(t) || t.startsWith('/')) return t;
             if (t.startsWith('../')) return t;
             return `../${t.replace(/^\.\//, '')}`;
         }
@@ -237,6 +239,8 @@
             screenId = id;
             localStorage.setItem('haru_screen_id', id);
             setupScreen.classList.add('hidden');
+            lastSig = '';
+            clearLiveOverride(false);
             updateHud();
             enterFullscreen();
             startPlayer();
@@ -246,15 +250,19 @@
         else startPlayer();
 
         function startPlayer() {
+            clearInterval(playlistInterval);
+            clearInterval(liveInterval);
+
             updateHud();
             fetchPlaylist();
-            setInterval(fetchPlaylist, 15000);
+            playlistInterval = setInterval(fetchPlaylist, 15000);
+
             pollLiveOverride();
-            setInterval(pollLiveOverride, 2000);
+            liveInterval = setInterval(pollLiveOverride, 2000);
+
             if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
         }
 
-        // === CANAL EN VIVO (CLOUDFLARE KV) ===
         async function pollLiveOverride() {
             if (!screenId || !LIVE_WORKER_URL.startsWith('http')) return;
             try {
@@ -265,7 +273,7 @@
                 const live = await res.json();
 
                 if (!live || !live.url || Date.now() >= live.expiresAt) {
-                    if (activeOverrideId) clearLiveOverride();
+                    if (activeOverrideId) clearLiveOverride(true);
                     return;
                 }
 
@@ -279,6 +287,7 @@
         function showLiveOverride(live) {
             clearTimeout(timer);
             clearTimeout(overrideEndTimer);
+            clearError();
 
             elements.forEach(el => {
                 el.classList.remove('active');
@@ -288,16 +297,25 @@
             const prev = document.getElementById('live-slide');
             if (prev) prev.remove();
 
+            const src = resolveUrl(live.url);
             let el;
             if (live.type === 'video') {
                 el = document.createElement('video');
                 el.muted = true; el.defaultMuted = true; el.playsInline = true;
                 el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
-                el.src = resolveUrl(live.url);
+                el.src = src;
                 el.loop = true;
+                el.onerror = () => {
+                    showError(`Error en video EN VIVO: ${src}`);
+                    clearLiveOverride(true);
+                };
             } else {
                 el = document.createElement('img');
-                el.src = resolveUrl(live.url);
+                el.src = src;
+                el.onerror = () => {
+                    showError(`Error en imagen EN VIVO: ${src}`);
+                    clearLiveOverride(true);
+                };
             }
 
             const fit = localFitOverride || screenConfig.fit || 'contain';
@@ -310,17 +328,17 @@
             if (live.type === 'video') forcePlay(el);
 
             const remainingMs = Math.max(1000, live.expiresAt - Date.now());
-            overrideEndTimer = setTimeout(clearLiveOverride, remainingMs);
+            overrideEndTimer = setTimeout(() => clearLiveOverride(true), remainingMs);
             updateHud();
         }
 
-        function clearLiveOverride() {
+        function clearLiveOverride(resumePlaylist = true) {
             clearTimeout(overrideEndTimer);
             activeOverrideId = null;
             const prev = document.getElementById('live-slide');
             if (prev) prev.remove();
             updateHud();
-            playItem(currentIndex);
+            if (resumePlaylist) playItem(currentIndex);
         }
 
         async function fetchPlaylist() {
