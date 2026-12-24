@@ -60,6 +60,10 @@
             padding: 10px 14px; border-radius: 8px; font-size: 13px;
             z-index: 700; display: none; max-width: 92vw; white-space: pre-line;
         }
+        #debug-msg.info {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
         #fs-btn {
             position: fixed; bottom: 18px; right: 18px;
             background: rgba(20, 20, 20, 0.8); color: #fff;
@@ -83,6 +87,7 @@
 
     <div id="controls">
         <span id="hud-info">TV • 0°</span>
+        <button id="audio-btn" onclick="toggleAudioManual()" title="Activar o silenciar sonido">🔇 Audio</button>
         <button onclick="stepRot(-90)" title="Girar izquierda">↺ -90°</button>
         <button onclick="stepRot(90)" title="Girar derecha">↻ +90°</button>
         <button onclick="toggleFit()" title="Alternar encuadre">Fit</button>
@@ -96,7 +101,7 @@
 
     <script>
         // === WORKER DE CLOUDFLARE ===
-        const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev"; //[span_1](start_span)[span_1](end_span)
+        const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev";
 
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
@@ -106,6 +111,7 @@
         const setupScreen = document.getElementById('setup-screen');
         const controls = document.getElementById('controls');
         const hudInfo = document.getElementById('hud-info');
+        const audioBtn = document.getElementById('audio-btn');
         const fsBtn = document.getElementById('fs-btn');
         const debugMsg = document.getElementById('debug-msg');
 
@@ -124,6 +130,9 @@
         let activeOverrideId = null;
         let overrideEndTimer = null;
 
+        let audioUnlocked = false;
+        let userMuted = false;
+
         function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
             return [0, 90, 180, 270].includes(r) ? r : 0;
@@ -140,11 +149,22 @@
             return normRot(screenConfig.rotation);
         }
 
+        function updateAudioButton() {
+            if (!audioBtn) return;
+            if (!userMuted && audioUnlocked) {
+                audioBtn.textContent = '🔊 Audio ON';
+            } else {
+                audioBtn.textContent = '🔇 Audio';
+            }
+        }
+
         function updateHud() {
             const base = getEffectiveBaseRot();
             const fit = localFitOverride || screenConfig.fit || 'contain';
             const mode = activeOverrideId ? ' • EN VIVO' : '';
-            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${mode}`;
+            const snd = (!userMuted && audioUnlocked) ? ' • SND' : '';
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${mode}${snd}`;
+            updateAudioButton();
         }
 
         function stepRot(delta) {
@@ -205,8 +225,15 @@
             return `../${t.replace(/^\.\//, '')}`;
         }
 
-        function showError(msg) { debugMsg.textContent = msg; debugMsg.style.display = 'block'; }
-        function clearError() { debugMsg.style.display = 'none'; }
+        function showError(msg, isInfo = false) {
+            debugMsg.textContent = msg;
+            debugMsg.classList.toggle('info', isInfo);
+            debugMsg.style.display = 'block';
+        }
+        function clearError() {
+            debugMsg.classList.remove('info');
+            debugMsg.style.display = 'none';
+        }
 
         function applyTransform(el, itemRot) {
             const rot = normRot(getEffectiveBaseRot() + normRot(itemRot));
@@ -225,14 +252,57 @@
             updateHud();
         }
 
-        function forcePlay(videoEl) {
+        function getActiveVideo() {
+            const liveEl = document.getElementById('live-slide');
+            if (liveEl && liveEl.tagName === 'VIDEO' && liveEl.classList.contains('active')) return liveEl;
+            const el = elements[currentIndex];
+            if (el && el.tagName === 'VIDEO') return el;
+            return null;
+        }
+
+        function forcePlay(videoEl, { preferSound = true } = {}) {
             if (!videoEl) return;
-            videoEl.muted = true;
-            videoEl.defaultMuted = true;
             if (videoEl.readyState === 0) videoEl.load();
-            videoEl.play().then(clearError).catch(() => {
-                showError('Autoplay bloqueado: presiona OK en el control o toca la pantalla.');
+
+            const wantSound = preferSound && !userMuted && audioUnlocked;
+            videoEl.volume = 1.0;
+            videoEl.muted = !wantSound;
+            videoEl.defaultMuted = !wantSound;
+
+            videoEl.play().then(() => {
+                if (wantSound) clearError();
+                updateHud();
+            }).catch(() => {
+                // Respaldo: reproducir en silencio si el navegador bloquea audio sin gesto
+                videoEl.muted = true;
+                videoEl.defaultMuted = true;
+                videoEl.play().then(() => {
+                    if (!userMuted) {
+                        showError('🔇 Toca la pantalla o presiona OK para activar el sonido.', true);
+                    }
+                    updateHud();
+                }).catch(() => {
+                    showError('Autoplay bloqueado: presiona OK en el control o toca la pantalla.');
+                });
             });
+        }
+
+        function toggleAudioManual() {
+            if (!audioUnlocked) {
+                audioUnlocked = true;
+                userMuted = false;
+            } else {
+                userMuted = !userMuted;
+            }
+            const vid = getActiveVideo();
+            if (vid) {
+                vid.muted = userMuted || !audioUnlocked;
+                vid.defaultMuted = vid.muted;
+                vid.volume = 1.0;
+                forcePlay(vid, { preferSound: !userMuted });
+            }
+            updateHud();
+            bumpControls();
         }
 
         function bindScreen(id) {
@@ -301,8 +371,9 @@
             let el;
             if (live.type === 'video') {
                 el = document.createElement('video');
-                el.muted = true; el.defaultMuted = true; el.playsInline = true;
-                el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+                el.playsInline = true;
+                el.setAttribute('playsinline', '');
+                el.preload = 'auto';
                 el.src = src;
                 el.loop = true;
                 el.onerror = () => {
@@ -325,7 +396,7 @@
             applyTransform(el, live.rotation || 0);
             stage.appendChild(el);
 
-            if (live.type === 'video') forcePlay(el);
+            if (live.type === 'video') forcePlay(el, { preferSound: true });
 
             const remainingMs = Math.max(1000, live.expiresAt - Date.now());
             overrideEndTimer = setTimeout(() => clearLiveOverride(true), remainingMs);
@@ -399,8 +470,8 @@
                 let el;
                 if (item.type === 'video') {
                     el = document.createElement('video');
-                    el.muted = true; el.defaultMuted = true; el.playsInline = true;
-                    el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+                    el.playsInline = true;
+                    el.setAttribute('playsinline', '');
                     el.preload = 'auto';
                     const s = document.createElement('source');
                     s.src = src; s.type = 'video/mp4';
@@ -445,7 +516,7 @@
 
             if (item.type === 'video') {
                 el.currentTime = 0;
-                forcePlay(el);
+                forcePlay(el, { preferSound: true });
                 if (elements.length === 1) { el.loop = true; el.onended = null; }
                 else { el.loop = false; el.onended = () => playItem(currentIndex + 1); }
             } else if (elements.length > 1) {
@@ -454,12 +525,14 @@
         }
 
         function unlock() {
-            const liveEl = document.getElementById('live-slide');
-            if (liveEl && liveEl.tagName === 'VIDEO' && liveEl.paused) forcePlay(liveEl);
-            else {
-                const el = elements[currentIndex];
-                if (el && el.tagName === 'VIDEO' && el.paused) forcePlay(el);
+            audioUnlocked = true;
+            const vid = getActiveVideo();
+            if (vid) {
+                if (vid.paused || vid.muted !== userMuted) {
+                    forcePlay(vid, { preferSound: !userMuted });
+                }
             }
+            updateHud();
             bumpControls();
         }
 
