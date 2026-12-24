@@ -95,6 +95,9 @@
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
+        // === CONFIGURA AQUÍ TU WORKER DE CLOUDFLARE ===
+        const LIVE_WORKER_URL = "https://haru-tv-live.TU-SUBDOMINIO.workers.dev";
+
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
         const urlRot = params.get('rot');
@@ -115,6 +118,10 @@
         let screenConfig = { rotation: 0, fit: 'contain' };
         let localFitOverride = null;
 
+        // Estado del anuncio en vivo
+        let activeOverrideId = null;
+        let overrideEndTimer = null;
+
         function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
             return [0, 90, 180, 270].includes(r) ? r : 0;
@@ -134,7 +141,8 @@
         function updateHud() {
             const base = getEffectiveBaseRot();
             const fit = localFitOverride || screenConfig.fit || 'contain';
-            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}`;
+            const mode = activeOverrideId ? ' • EN VIVO' : '';
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${mode}`;
         }
 
         function stepRot(delta) {
@@ -152,6 +160,11 @@
                 el.classList.remove('fit-contain', 'fit-cover');
                 el.classList.add(`fit-${itemFit}`);
             });
+            const liveEl = document.getElementById('live-slide');
+            if (liveEl) {
+                liveEl.classList.remove('fit-contain', 'fit-cover');
+                liveEl.classList.add(`fit-${localFitOverride}`);
+            }
             updateHud();
             bumpControls();
         }
@@ -205,6 +218,8 @@
 
         function refreshTransforms() {
             elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
+            const liveEl = document.getElementById('live-slide');
+            if (liveEl) applyTransform(liveEl, Number(liveEl.dataset.rot || 0));
             updateHud();
         }
 
@@ -234,7 +249,78 @@
             updateHud();
             fetchPlaylist();
             setInterval(fetchPlaylist, 15000);
+            pollLiveOverride();
+            setInterval(pollLiveOverride, 2000);
             if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
+        }
+
+        // === CANAL EN VIVO (CLOUDFLARE KV) ===
+        async function pollLiveOverride() {
+            if (!screenId || !LIVE_WORKER_URL.startsWith('http')) return;
+            try {
+                const res = await fetch(`${LIVE_WORKER_URL}/live?tv=${encodeURIComponent(screenId)}&t=${Date.now()}`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) return;
+                const live = await res.json();
+
+                if (!live || !live.url || Date.now() >= live.expiresAt) {
+                    if (activeOverrideId) clearLiveOverride();
+                    return;
+                }
+
+                if (live.id !== activeOverrideId) {
+                    activeOverrideId = live.id;
+                    showLiveOverride(live);
+                }
+            } catch {}
+        }
+
+        function showLiveOverride(live) {
+            clearTimeout(timer);
+            clearTimeout(overrideEndTimer);
+
+            elements.forEach(el => {
+                el.classList.remove('active');
+                if (el.tagName === 'VIDEO') el.pause();
+            });
+
+            const prev = document.getElementById('live-slide');
+            if (prev) prev.remove();
+
+            let el;
+            if (live.type === 'video') {
+                el = document.createElement('video');
+                el.muted = true; el.defaultMuted = true; el.playsInline = true;
+                el.setAttribute('playsinline', ''); el.setAttribute('muted', '');
+                el.src = resolveUrl(live.url);
+                el.loop = true;
+            } else {
+                el = document.createElement('img');
+                el.src = resolveUrl(live.url);
+            }
+
+            const fit = localFitOverride || screenConfig.fit || 'contain';
+            el.id = 'live-slide';
+            el.dataset.rot = String(live.rotation || 0);
+            el.className = `slide fit-${fit} active`;
+            applyTransform(el, live.rotation || 0);
+            stage.appendChild(el);
+
+            if (live.type === 'video') forcePlay(el);
+
+            const remainingMs = Math.max(1000, live.expiresAt - Date.now());
+            overrideEndTimer = setTimeout(clearLiveOverride, remainingMs);
+            updateHud();
+        }
+
+        function clearLiveOverride() {
+            clearTimeout(overrideEndTimer);
+            activeOverrideId = null;
+            const prev = document.getElementById('live-slide');
+            if (prev) prev.remove();
+            updateHud();
+            playItem(currentIndex);
         }
 
         async function fetchPlaylist() {
@@ -278,11 +364,16 @@
 
         function renderStage() {
             clearTimeout(timer);
+            const liveEl = document.getElementById('live-slide');
             stage.innerHTML = '';
             elements = [];
             currentIndex = 0;
 
-            if (!playlist.length) return showError(`Pantalla ${screenId.toUpperCase()} sin contenido activo.`);
+            if (!playlist.length) {
+                if (liveEl) stage.appendChild(liveEl);
+                else showError(`Pantalla ${screenId.toUpperCase()} sin contenido activo.`);
+                return;
+            }
             clearError();
 
             playlist.forEach((item) => {
@@ -309,11 +400,16 @@
                 elements.push(el);
             });
 
-            playItem(0);
+            if (liveEl) {
+                stage.appendChild(liveEl);
+            } else {
+                playItem(0);
+            }
         }
 
         function playItem(index) {
             clearTimeout(timer);
+            if (activeOverrideId) return;
             if (!elements.length) return;
             currentIndex = index % elements.length;
 
@@ -340,8 +436,12 @@
         }
 
         function unlock() {
-            const el = elements[currentIndex];
-            if (el && el.tagName === 'VIDEO' && el.paused) forcePlay(el);
+            const liveEl = document.getElementById('live-slide');
+            if (liveEl && liveEl.tagName === 'VIDEO' && liveEl.paused) forcePlay(liveEl);
+            else {
+                const el = elements[currentIndex];
+                if (el && el.tagName === 'VIDEO' && el.paused) forcePlay(el);
+            }
             bumpControls();
         }
 
