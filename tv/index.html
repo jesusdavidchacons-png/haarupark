@@ -132,6 +132,7 @@
 
         let audioUnlocked = false;
         let userMuted = false;
+        let soundBlockedNotified = false;
 
         function normRot(deg) {
             const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
@@ -260,25 +261,30 @@
             return null;
         }
 
-        function forcePlay(videoEl, { preferSound = true } = {}) {
+        function forcePlay(videoEl, { preferSound = true, forceAttempt = false } = {}) {
             if (!videoEl) return;
             if (videoEl.readyState === 0) videoEl.load();
 
-            const wantSound = preferSound && !userMuted && audioUnlocked;
+            const wantSound = preferSound && !userMuted && (audioUnlocked || forceAttempt);
             videoEl.volume = 1.0;
             videoEl.muted = !wantSound;
             videoEl.defaultMuted = !wantSound;
 
             videoEl.play().then(() => {
-                if (wantSound) clearError();
+                if (wantSound) {
+                    audioUnlocked = true;
+                    soundBlockedNotified = false;
+                    clearError();
+                }
                 updateHud();
             }).catch(() => {
                 // Respaldo: reproducir en silencio si el navegador bloquea audio sin gesto
                 videoEl.muted = true;
                 videoEl.defaultMuted = true;
                 videoEl.play().then(() => {
-                    if (!userMuted) {
-                        showError('🔇 Toca la pantalla o presiona OK para activar el sonido.', true);
+                    if (!userMuted && !soundBlockedNotified) {
+                        soundBlockedNotified = true;
+                        showError('🔇 El TV bloqueó el audio automático. Toca la pantalla o presiona OK una vez.', true);
                     }
                     updateHud();
                 }).catch(() => {
@@ -294,12 +300,13 @@
             } else {
                 userMuted = !userMuted;
             }
+            soundBlockedNotified = false;
             const vid = getActiveVideo();
             if (vid) {
                 vid.muted = userMuted || !audioUnlocked;
                 vid.defaultMuted = vid.muted;
                 vid.volume = 1.0;
-                forcePlay(vid, { preferSound: !userMuted });
+                forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
             }
             updateHud();
             bumpControls();
@@ -396,7 +403,9 @@
             applyTransform(el, live.rotation || 0);
             stage.appendChild(el);
 
-            if (live.type === 'video') forcePlay(el, { preferSound: true });
+            if (live.type === 'video') {
+                forcePlay(el, { preferSound: true, forceAttempt: true });
+            }
 
             const remainingMs = Math.max(1000, live.expiresAt - Date.now());
             overrideEndTimer = setTimeout(() => clearLiveOverride(true), remainingMs);
@@ -526,10 +535,11 @@
 
         function unlock() {
             audioUnlocked = true;
+            soundBlockedNotified = false;
             const vid = getActiveVideo();
             if (vid) {
                 if (vid.paused || vid.muted !== userMuted) {
-                    forcePlay(vid, { preferSound: !userMuted });
+                    forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
                 }
             }
             updateHud();
