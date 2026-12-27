@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rides Local — Prototipo Movilidad Privada</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: #0a0a0a; color: #f5f5f5; }
+    .map-grid {
+      background-color: #141619;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .route-line {
+      stroke-dasharray: 8 6;
+      animation: dash 1.2s linear infinite;
+    }
+    @keyframes dash {
+      to { stroke-dashoffset: -14; }
+    }
+    .pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-4">
+
+  <!-- Switcher Superior (Demo Pasajero / Conductor) -->
+  <div class="w-full max-w-md flex items-center justify-between px-4 py-3 sm:mb-3 sm:rounded-2xl bg-[#141414] border-b sm:border border-white/10">
+    <div class="flex items-center gap-2">
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+      <span class="font-bold tracking-tight text-sm">MOVILIDAD <span class="text-white/50 font-medium">PROTOTIPO</span></span>
+    </div>
+    <div class="flex bg-black p-1 rounded-xl border border-white/10 text-xs font-semibold">
+      <button id="tab-passenger" onclick="switchMode('passenger')" class="px-3 py-1.5 rounded-lg bg-white text-black transition">Pasajero</button>
+      <button id="tab-driver" onclick="switchMode('driver')" class="px-3 py-1.5 rounded-lg text-white/60 hover:text-white transition">Conductor</button>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal Estilo App Móvil -->
+  <div class="relative w-full max-w-md h-[calc(100vh-56px)] sm:h-[780px] bg-[#0f0f0f] sm:rounded-[32px] overflow-hidden sm:border border-white/10 shadow-2xl flex flex-col">
+
+    <!-- ================= VISTA PASAJERO ================= -->
+    <div id="view-passenger" class="flex-1 flex flex-col relative overflow-hidden">
+
+      <!-- Mapa Simulado Interactivo -->
+      <div class="relative flex-1 map-grid overflow-hidden">
+        <!-- Calles decorativas SVG -->
+        <svg class="absolute inset-0 w-full h-full opacity-30" viewBox="0 0 400 500" preserveAspectRatio="none">
+          <path d="M-20 120 Q 150 180 420 90" stroke="#3b4252" stroke-width="14" fill="none"/>
+          <path d="M-20 310 Q 200 260 420 360" stroke="#3b4252" stroke-width="10" fill="none"/>
+          <path d="M110 -20 L 140 520" stroke="#3b4252" stroke-width="12" fill="none"/>
+          <path d="M290 -20 L 250 520" stroke="#3b4252" stroke-width="8" fill="none"/>
+          <!-- Ruta activa -->
+          <path id="svg-route" d="M 122 250 Q 200 180 278 140" stroke="#10b981" stroke-width="3.5" fill="none" class="route-line hidden"/>
+        </svg>
+
+        <!-- Pin Origen -->
+        <div class="absolute left-[28%] top-[48%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+          <div class="relative flex items-center justify-center">
+            <span class="w-8 h-8 rounded-full bg-emerald-500/30 pulse-ring absolute"></span>
+            <span class="w-4 h-4 rounded-full bg-emerald-400 border-2 border-black relative z-10"></span>
+          </div>
+          <span class="mt-1 px-2 py-0.5 rounded-full bg-black/80 text-[10px] font-semibold border border-white/10">Tu ubicación</span>
+        </div>
+
+        <!-- Pin Destino -->
+        <div id="map-dest-pin" class="hidden absolute left-[69%] top-[27%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+          <span class="w-4 h-4 rounded-sm bg-white border-2 border-black shadow-lg"></span>
+          <span id="map-dest-label" class="mt-1 px-2 py-0.5 rounded-full bg-white text-black text-[10px] font-bold shadow">Destino</span>
+        </div>
+
+        <!-- Barra Superior Tasa -->
+        <div class="absolute top-4 left-4 right-4 flex items-center justify-between">
+          <div class="px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-xs font-medium flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>3 autos cerca · 2 camionetas</span>
+          </div>
+          <div class="px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-white/10 text-[11px] text-white/70">
+            Tasa: <strong class="text-white" id="rate-badge">Bs 50,00</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Inferior (Sheet) -->
+      <div class="bg-[#121212] border-t border-white/10 rounded-t-[28px] p-5 flex flex-col gap-4 z-20 max-h-[68%] overflow-y-auto">
+
+        <!-- Paso 1: Elegir Ruta y Vehículo -->
+        <div id="step-booking" class="flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold tracking-tight">¿A dónde vamos?</h2>
+            <span class="text-xs text-white/40">Servicio privado</span>
+          </div>
+
+          <!-- Inputs Origen / Destino -->
+          <div class="flex flex-col gap-2 bg-[#1a1a1a] p-3 rounded-2xl border border-white/5">
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <input id="input-origin" type="text" value="Plaza Bolívar (Centro)" placeholder="Punto de recogida o referencia"
+                class="w-full bg-transparent text-sm text-white placeholder-white/40 focus:outline-none" />
+            </div>
+            <div class="h-px bg-white/10 ml-5"></div>
+            <div class="flex items-center gap-3">
+              <span class="w-2.5 h-2.5 rounded-sm bg-white shrink-0"></span>
+              <input id="input-dest" type="text" placeholder="¿Cuál es tu destino?" oninput="updateRouteUI()"
+                class="w-full bg-transparent text-sm text-white placeholder-white/40 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Referencias rápidas -->
+          <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <button onclick="setQuickDest('Terminal de Pasajeros', 3.5)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition">Terminal</button>
+            <button onclick="setQuickDest('Hospital / Clínica', 3.0)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition">Hospital</button>
+            <button onclick="setQuickDest('Zona Comercial', 2.5)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition">Centro Comercial</button>
+            <button onclick="setQuickDest('Viaje Interurbano', 18.0)" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium transition">Interurbano</button>
+          </div>
+
+          <!-- Selector de Vehículo -->
+          <div class="flex flex-col gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-white/40">Tipo de vehículo</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="selectVehicle('auto')" id="veh-auto" class="p-3 rounded-2xl border-2 border-white bg-white/10 flex flex-col items-start gap-1 transition text-left">
+                <span class="text-lg">🚗</span>
+                <span class="text-xs font-bold">Auto</span>
+                <span class="text-[10px] text-white/60">4 pas. · 3 min</span>
+                <span class="text-xs font-bold text-emerald-400 mt-1" id="price-auto">$3.00</span>
+              </button>
+              <button onclick="selectVehicle('camioneta')" id="veh-camioneta" class="p-3 rounded-2xl border border-white/10 bg-[#1a1a1a] hover:bg-white/5 flex flex-col items-start gap-1 transition text-left">
+                <span class="text-lg">🚙</span>
+                <span class="text-xs font-bold">Camioneta</span>
+                <span class="text-[10px] text-white/60">6 pas. · 5 min</span>
+                <span class="text-xs font-bold text-white mt-1" id="price-camioneta">$5.00</span>
+              </button>
+              <button onclick="selectVehicle('vip')" id="veh-vip" class="p-3 rounded-2xl border border-white/10 bg-[#1a1a1a] hover:bg-white/5 flex flex-col items-start gap-1 transition text-left">
+                <span class="text-lg">✨</span>
+                <span class="text-xs font-bold">Ejecutivo</span>
+                <span class="text-[10px] text-white/60">A/C · Confort</span>
+                <span class="text-xs font-bold text-white mt-1" id="price-vip">$7.00</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Método de Pago -->
+          <div class="flex items-center justify-between bg-[#1a1a1a] px-3.5 py-2.5 rounded-2xl border border-white/5">
+            <span class="text-xs text-white/60">Pago:</span>
+            <select id="payment-method" class="bg-transparent text-xs font-semibold text-white focus:outline-none text-right">
+              <option value="Pago Móvil" class="bg-[#1a1a1a]">Pago Móvil</option>
+              <option value="Efectivo $" class="bg-[#1a1a1a]">Efectivo ($)</option>
+              <option value="Efectivo Bs" class="bg-[#1a1a1a]">Efectivo (Bs)</option>
+              <option value="Binance / USDT" class="bg-[#1a1a1a]">Binance / USDT</option>
+            </select>
+          </div>
+
+          <!-- Botón Solicitar -->
+          <button onclick="requestRide()" class="w-full py-3.5 rounded-2xl bg-white text-black font-bold text-sm hover:bg-white/90 active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>Pedir carrera</span>
+            <span id="cta-total" class="text-black/60 font-semibold">· $3.00 (Bs 150)</span>
+          </button>
+        </div>
+
+        <!-- Paso 2: Buscando Conductor -->
+        <div id="step-searching" class="hidden py-6 flex flex-col items-center text-center gap-4">
+          <div class="w-12 h-12 rounded-full border-4 border-white/10 border-t-emerald-400 animate-spin"></div>
+          <div>
+            <h3 class="text-base font-bold">Buscando conductor cercano...</h3>
+            <p class="text-xs text-white/50 mt-1">Cambia a la pestaña <strong class="text-white">Conductor</strong> arriba para aceptar esta carrera en vivo.</p>
+          </div>
+          <button onclick="cancelRide()" class="mt-2 px-5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold">Cancelar solicitud</button>
+        </div>
+
+        <!-- Paso 3: Carrera Asignada -->
+        <div id="step-assigned" class="hidden flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Conductor en camino</span>
+              <h3 class="text-lg font-bold">Llega en ~4 min</h3>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-bold" id="assigned-price">$3.00</div>
+              <div class="text-[11px] text-white/50" id="assigned-payment">Pago Móvil</div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-[#1a1a1a] border border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-xl">👨‍✈️</div>
+              <div>
+                <div class="font-bold text-sm">Carlos Méndez</div>
+                <div class="text-xs text-white/60" id="assigned-vehicle-info">Toyota Corolla · Plata · AB123CD</div>
+                <div class="text-[11px] text-amber-400 font-semibold mt-0.5">★ 4.9 · 340 viajes</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <a id="wa-share-btn" href="#" target="_blank" class="py-3 rounded-2xl bg-emerald-500 text-black font-bold text-xs text-center hover:bg-emerald-400 transition">Enviar por WhatsApp</a>
+            <button onclick="cancelRide()" class="py-3 rounded-2xl bg-white/10 text-white font-semibold text-xs hover:bg-white/15 transition">Finalizar / Nuevo</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= VISTA CONDUCTOR ================= -->
+    <div id="view-driver" class="hidden flex-1 flex-col bg-[#0f0f0f] p-5 overflow-y-auto gap-4">
+      <div class="flex items-center justify-between bg-[#1a1a1a] p-4 rounded-2xl border border-white/10">
+        <div>
+          <div class="text-xs text-white/50">Estado de unidad</div>
+          <div class="text-sm font-bold text-emerald-400">● En línea y disponible</div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-white/50">Hoy</div>
+          <div class="text-sm font-bold">$28.50</div>
+        </div>
+      </div>
+
+      <h3 class="text-xs font-bold uppercase tracking-wider text-white/40 mt-2">Solicitudes entrantes</h3>
+
+      <!-- Estado sin solicitudes -->
+      <div id="driver-empty" class="flex-1 flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-3xl">
+        <span class="text-3xl mb-2">📡</span>
+        <div class="text-sm font-semibold">Esperando carreras...</div>
+        <p class="text-xs text-white/40 mt-1">Pide una carrera desde la pestaña Pasajero para recibir la alerta aquí.</p>
+      </div>
+
+      <!-- Tarjeta de Solicitud Activa -->
+      <div id="driver-request-card" class="hidden flex-col gap-4 bg-[#1a1a1a] p-5 rounded-3xl border border-emerald-500/40 shadow-lg">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase">Nueva solicitud</span>
+          <span class="text-lg font-extrabold text-white" id="drv-price">$3.00</span>
+        </div>
+
+        <div class="flex flex-col gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span class="text-white/50">Origen:</span>
+            <strong id="drv-origin" class="text-white">Plaza Bolívar</strong>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-sm bg-white"></span>
+            <span class="text-white/50">Destino:</span>
+            <strong id="drv-dest" class="text-white">Terminal</strong>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-white/50">Unidad:</span>
+            <strong id="drv-type" class="text-white capitalize">Auto</strong>
+            <span class="text-white/30">•</span>
+            <span class="text-white/50">Pago:</span>
+            <strong id="drv-pay" class="text-white">Pago Móvil</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="driverReject()" class="py-3 rounded-2xl bg-white/10 text-white text-xs font-bold hover:bg-white/15">Rechazar</button>
+          <button onclick="driverAccept()" class="py-3 rounded-2xl bg-emerald-500 text-black text-xs font-bold hover:bg-emerald-400">Aceptar carrera</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const RATE_BS = 50; // Tasa configurable (Bs por $)
+    let basePrice = 3.00;
+    let selectedVehicle = 'auto';
+    let currentRide = null;
+
+    const multipliers = {
+      auto: 1.0,
+      camioneta: 1.65,
+      vip: 2.3
+    };
+
+    const vehicleLabels = {
+      auto: 'Toyota Corolla · Plata · AB123CD',
+      camioneta: 'Ford Explorer · Negra · CD456EF',
+      vip: 'Toyota Fortuner · Blanca · EF789GH'
+    };
+
+    function getPrice(type) {
+      return (basePrice * multipliers[type]);
+    }
+
+    function updatePrices() {
+      const pAuto = getPrice('auto');
+      const pCam = getPrice('camioneta');
+      const pVip = getPrice('vip');
+      document.getElementById('price-auto').textContent = `$${pAuto.toFixed(2)}`;
+      document.getElementById('price-camioneta').textContent = `$${pCam.toFixed(2)}`;
+      document.getElementById('price-vip').textContent = `$${pVip.toFixed(2)}`;
+
+      const selectedTotal = getPrice(selectedVehicle);
+      const bsTotal = (selectedTotal * RATE_BS).toFixed(0);
+      document.getElementById('cta-total').textContent = `· $${selectedTotal.toFixed(2)} (Bs ${bsTotal})`;
+    }
+
+    function selectVehicle(type) {
+      selectedVehicle = type;
+      ['auto', 'camioneta', 'vip'].forEach(t => {
+        const el = document.getElementById(`veh-${t}`);
+        if (t === type) {
+          el.className = 'p-3 rounded-2xl border-2 border-white bg-white/10 flex flex-col items-start gap-1 transition text-left';
+          el.querySelector('span:last-child').className = 'text-xs font-bold text-emerald-400 mt-1';
+        } else {
+          el.className = 'p-3 rounded-2xl border border-white/10 bg-[#1a1a1a] hover:bg-white/5 flex flex-col items-start gap-1 transition text-left';
+          el.querySelector('span:last-child').className = 'text-xs font-bold text-white mt-1';
+        }
+      });
+      updatePrices();
+    }
+
+    function setQuickDest(name, price) {
+      document.getElementById('input-dest').value = name;
+      basePrice = price;
+      updateRouteUI();
+      updatePrices();
+    }
+
+    function updateRouteUI() {
+      const dest = document.getElementById('input-dest').value.trim();
+      const pin = document.getElementById('map-dest-pin');
+      const route = document.getElementById('svg-route');
+      if (dest.length > 1) {
+        pin.classList.remove('hidden');
+        route.classList.remove('hidden');
+        document.getElementById('map-dest-label').textContent = dest.slice(0, 18);
+      } else {
+        pin.classList.add('hidden');
+        route.classList.add('hidden');
+      }
+    }
+
+    function switchMode(mode) {
+      const pView = document.getElementById('view-passenger');
+      const dView = document.getElementById('view-driver');
+      const pTab = document.getElementById('tab-passenger');
+      const dTab = document.getElementById('tab-driver');
+
+      if (mode === 'passenger') {
+        pView.classList.remove('hidden');
+        dView.classList.add('hidden');
+        dView.classList.remove('flex');
+        pTab.className = 'px-3 py-1.5 rounded-lg bg-white text-black transition';
+        dTab.className = 'px-3 py-1.5 rounded-lg text-white/60 hover:text-white transition';
+      } else {
+        pView.classList.add('hidden');
+        dView.classList.remove('hidden');
+        dView.classList.add('flex');
+        dTab.className = 'px-3 py-1.5 rounded-lg bg-white text-black transition';
+        pTab.className = 'px-3 py-1.5 rounded-lg text-white/60 hover:text-white transition';
+      }
+    }
+
+    function requestRide() {
+      const origin = document.getElementById('input-origin').value.trim() || 'Ubicación actual';
+      const dest = document.getElementById('input-dest').value.trim();
+      if (!dest) {
+        document.getElementById('input-dest').focus();
+        return;
+      }
+
+      const total = getPrice(selectedVehicle);
+      const pay = document.getElementById('payment-method').value;
+
+      currentRide = { origin, dest, total, pay, type: selectedVehicle };
+
+      document.getElementById('step-booking').classList.add('hidden');
+      document.getElementById('step-searching').classList.remove('hidden');
+
+      // Poblar vista conductor
+      document.getElementById('driver-empty').classList.add('hidden');
+      document.getElementById('driver-request-card').classList.remove('hidden');
+      document.getElementById('driver-request-card').classList.add('flex');
+      document.getElementById('drv-origin').textContent = origin;
+      document.getElementById('drv-dest').textContent = dest;
+      document.getElementById('drv-type').textContent = selectedVehicle;
+      document.getElementById('drv-pay').textContent = pay;
+      document.getElementById('drv-price').textContent = `$${total.toFixed(2)}`;
+    }
+
+    function driverAccept() {
+      if (!currentRide) return;
+      document.getElementById('driver-request-card').classList.add('hidden');
+      document.getElementById('driver-request-card').classList.remove('flex');
+      document.getElementById('driver-empty').classList.remove('hidden');
+
+      document.getElementById('step-searching').classList.add('hidden');
+      document.getElementById('step-assigned').classList.remove('hidden');
+      document.getElementById('assigned-price').textContent = `$${currentRide.total.toFixed(2)}`;
+      document.getElementById('assigned-payment').textContent = currentRide.pay;
+      document.getElementById('assigned-vehicle-info').textContent = vehicleLabels[currentRide.type];
+
+      const msg = encodeURIComponent(
+        `Carrera confirmada 🚗\nOrigen: ${currentRide.origin}\nDestino: ${currentRide.dest}\nUnidad: ${currentRide.type.toUpperCase()}\nTarifa: $${currentRide.total.toFixed(2)} (${currentRide.pay})`
+      );
+      document.getElementById('wa-share-btn').href = `https://wa.me/?text=${msg}`;
+
+      switchMode('passenger');
+    }
+
+    function driverReject() {
+      cancelRide();
+      switchMode('passenger');
+    }
+
+    function cancelRide() {
+      currentRide = null;
+      document.getElementById('step-searching').classList.add('hidden');
+      document.getElementById('step-assigned').classList.add('hidden');
+      document.getElementById('step-booking').classList.remove('hidden');
+      document.getElementById('driver-request-card').classList.add('hidden');
+      document.getElementById('driver-request-card').classList.remove('flex');
+      document.getElementById('driver-empty').classList.remove('hidden');
+    }
+
+    updatePrices();
+  </script>
+</body>
+</html>
