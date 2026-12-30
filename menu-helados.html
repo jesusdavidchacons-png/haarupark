@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heladería HARU CREAM — Menú & Arma tu Helado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#0c0d14',
+              card: '#161824',
+              border: '#2a2d42',
+              orange: '#ff5a1f',
+              pink: '#e85d9e',
+            }
+          },
+          fontFamily: {
+            display: ['Outfit', 'sans-serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0c0d14;
+      color: #f3f4f6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    h1, h2, h3, .font-heading { font-family: 'Outfit', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 selection:bg-brand-pink selection:text-white">
+
+  <!-- Barra superior compacta (Solo Cliente) -->
+  <header class="sticky top-0 z-40 bg-[#0c0d14]/95 backdrop-blur-md border-b border-brand-border/60">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-pink/20 border border-brand-pink/40 flex items-center justify-center text-xl">
+          🍦
+        </div>
+        <div>
+          <h1 class="font-heading text-lg sm:text-xl font-black text-white leading-none">HARU CREAM</h1>
+          <p class="text-[10px] sm:text-xs text-zinc-400 font-medium mt-0.5">Gelatería Soft-Serve · Haaru Park</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 bg-brand-card p-1 rounded-xl border border-brand-border">
+        <button id="pub-tab-menu" onclick="switchPubTab('menu')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-pink text-white shadow">
+          Menú Visual
+        </button>
+        <button id="pub-tab-builder" onclick="switchPubTab('builder')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-zinc-300 hover:bg-white/10">
+          Arma tu Helado
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ==================== VISTA 1: MENÚ VISUAL ==================== -->
+    <section id="pub-view-menu" class="space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-pink/15 text-pink-400 border border-brand-pink/30 text-[10px] font-black uppercase tracking-wider">
+            <i class="fa-solid fa-ice-cream"></i> Sugerencias de la Casa
+          </span>
+          <h2 class="font-heading text-2xl sm:text-3xl font-black text-white mt-1.5">Helados Armados</h2>
+          <p class="text-xs text-zinc-400">Precios actualizados en tiempo real (COP).</p>
+        </div>
+        <button onclick="switchPubTab('builder')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-orange to-red-600 text-white text-xs font-extrabold hover:opacity-95 transition shadow-lg">
+          + Armar mi propio helado
+        </button>
+      </div>
+
+      <div id="pub-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== VISTA 2: ARMA TU HELADO ==================== -->
+    <section id="pub-view-builder" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Selección -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="bg-brand-card rounded-2xl p-5 border border-brand-border space-y-3">
+            <h2 class="text-sm font-black uppercase tracking-wider text-white">1. Elige tu Base</h2>
+            <div id="pub-builder-bases" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="bg-brand-card rounded-2xl p-5 border border-brand-border space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-black uppercase tracking-wider text-white">2. Toppings (Toca para elegir)</h2>
+              <span class="text-[11px] text-zinc-400">Selección directa</span>
+            </div>
+            <div id="pub-builder-toppings" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="bg-brand-card rounded-2xl p-5 border border-brand-border space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-black uppercase tracking-wider text-white">3. Frutas Frescas</h2>
+              <span class="text-[11px] text-zinc-400">Porción 100 g</span>
+            </div>
+            <div id="pub-builder-fruits" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="bg-brand-card rounded-2xl p-5 border border-brand-border space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-black uppercase tracking-wider text-white">4. Syrups y Salsas</h2>
+              <span class="text-[11px] text-zinc-400">Porción 20 ml</span>
+            </div>
+            <div id="pub-builder-syrups" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <div class="bg-gradient-to-r from-[#1a1c2e] to-brand-card rounded-2xl p-5 border border-brand-pink/40 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Subtotal Helado</div>
+              <div id="pub-builder-subtotal" class="text-2xl font-black text-amber-400 font-heading">0 COP</div>
+            </div>
+            <button onclick="addBuiltToCart()" class="px-5 py-3 rounded-xl bg-brand-pink text-white text-xs sm:text-sm font-black hover:opacity-95 transition shadow-lg">
+              + Agregar a mi Pedido
+            </button>
+          </div>
+        </div>
+
+        <!-- Carrito y envío automático -->
+        <aside id="pub-cart-section" class="lg:col-span-4 bg-brand-card rounded-2xl p-5 border border-brand-border space-y-4 lg:sticky lg:top-20">
+          <div class="flex items-center justify-between border-b border-brand-border pb-3">
+            <h2 class="text-sm font-black uppercase tracking-wider text-white">🛒 Tu Pedido</h2>
+            <button onclick="clearCart()" class="text-[11px] font-bold text-red-400 hover:underline">Vaciar</button>
+          </div>
+
+          <div id="pub-cart-items" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
+
+          <div class="space-y-2 pt-2 border-t border-brand-border">
+            <input type="text" id="pub-cliente-nombre" placeholder="Tu Nombre o Mesa *" class="w-full bg-black/50 border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand-pink" />
+            <input type="tel" id="pub-cliente-tel" placeholder="Tu WhatsApp (opcional)" class="w-full bg-black/50 border border-brand-border rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-brand-pink" />
+          </div>
+
+          <div class="border-t border-brand-border pt-3 flex items-center justify-between text-base font-black text-white">
+            <span>Total</span>
+            <span id="pub-cart-total" class="text-amber-400">0 COP</span>
+          </div>
+
+          <button id="pub-send-btn" onclick="submitCustomerOrder()" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:opacity-95 text-white text-xs font-black transition shadow-lg">
+            📲 Enviar Pedido por WhatsApp
+          </button>
+          <p class="text-[10px] text-center text-zinc-400 leading-snug">
+            Tu pedido llega automáticamente a la caja de <strong>HARU CREAM</strong> y abre tu WhatsApp listo para confirmar.
+          </p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Botón flotante carrito -->
+  <button onclick="goToCart()" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-brand-orange to-red-600 text-white font-black text-xs sm:text-sm shadow-xl hover:opacity-95 transition active:scale-95">
+    <span>🛒</span>
+    <span id="pub-float-count">0</span>
+    <span class="text-white/50">·</span>
+    <span id="pub-float-total">0 COP</span>
+  </button>
+
+  <!-- Toast -->
+  <div id="pub-toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-white text-brand-dark text-xs font-extrabold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    const COP_RATE = 3900;
+    const MARGIN_MULTIPLIER = 2.5;
+    const WHATSAPP_NUMBER = '584162156043';
+
+    function formatCOP(usd) {
+      return Math.round(Number(usd || 0) * COP_RATE).toLocaleString('es-CO');
+    }
+
+    const DEFAULT_ITEMS = [
+      { id: 'mezcla', code: 'I01', name: 'Mezcla Base (Soft-Serve)', cat: 'insumo', emoji: '🥛', unit: 'ml', price: 1.9231, cost: 0.7692, packSize: 4000, packCost: 15.3846, portion: 200 },
+      { id: 'tina', code: 'TINA', name: 'Tina 200 g', cat: 'base', emoji: '🍨', unit: 'und', price: 0.3205, cost: 0.1282, packSize: 1, packCost: 0.1282, portion: 1 },
+      { id: 'cono', code: 'CONO', name: 'Cono 100 g', cat: 'base', emoji: '🍦', unit: 'und', price: 0.3205, cost: 0.1282, packSize: 1, packCost: 0.1282, portion: 1 },
+      { id: 'oreo', code: 'I04', name: 'Galletas Oreo', cat: 'topping', emoji: '🍪', unit: 'g', price: 0.74, cost: 0.296, portion: 32 },
+      { id: 'pirulin', code: 'I05', name: 'Pirulín', cat: 'topping', emoji: '🥢', unit: 'g', price: 1.08, cost: 0.433, portion: 33 },
+      { id: 'flips', code: 'I06', name: 'Flips (Cereal)', cat: 'topping', emoji: '🍫', unit: 'g', price: 1.02, cost: 0.406, portion: 33 },
+      { id: 'pepitas', code: 'I15', name: 'Pepitas de Colores', cat: 'topping', emoji: '🌈', unit: 'g', price: 0.25, cost: 0.100, portion: 20 },
+      { id: 'mani', code: 'I16', name: 'Maní Triturado', cat: 'topping', emoji: '🥜', unit: 'g', price: 1.00, cost: 0.400, portion: 20 },
+      { id: 'chispas', code: 'I17', name: 'Chispas de Choco', cat: 'topping', emoji: '💧', unit: 'g', price: 0.80, cost: 0.320, portion: 20 },
+      { id: 'coco', code: 'I24', name: 'Coco Rallado', cat: 'topping', emoji: '🥥', unit: 'g', price: 0.45, cost: 0.180, portion: 20 },
+      { id: 'cambur', code: 'I10', name: 'Cambur', cat: 'fruit', emoji: '🍌', unit: 'g', price: 0.50, cost: 0.200, portion: 100 },
+      { id: 'mango', code: 'I23', name: 'Mango', cat: 'fruit', emoji: '🥭', unit: 'g', price: 0.63, cost: 0.250, portion: 100 },
+      { id: 'fresa', code: 'I07', name: 'Fresa', cat: 'fruit', emoji: '🍓', unit: 'g', price: 0.75, cost: 0.300, portion: 100 },
+      { id: 'pina', code: 'I11', name: 'Piña', cat: 'fruit', emoji: '🍍', unit: 'g', price: 0.75, cost: 0.300, portion: 100 },
+      { id: 'mora', code: 'I20', name: 'Mora', cat: 'fruit', emoji: '🫐', unit: 'g', price: 0.75, cost: 0.300, portion: 100 },
+      { id: 'parchita', code: 'I21', name: 'Parchita', cat: 'fruit', emoji: '💛', unit: 'g', price: 0.75, cost: 0.300, portion: 100 },
+      { id: 'guanabana', code: 'I22', name: 'Guanábana', cat: 'fruit', emoji: '🍈', unit: 'g', price: 0.88, cost: 0.350, portion: 100 },
+      { id: 'durazno', code: 'I09', name: 'Durazno', cat: 'fruit', emoji: '🍑', unit: 'g', price: 1.50, cost: 0.600, portion: 100 },
+      { id: 'kiwi', code: 'I08', name: 'Kiwi', cat: 'fruit', emoji: '🥝', unit: 'g', price: 2.50, cost: 1.000, portion: 100 },
+      { id: 'arequipe', code: 'I19', name: 'Arequipe', cat: 'syrup', emoji: '🍯', unit: 'ml', price: 0.27, cost: 0.107, portion: 20 },
+      { id: 'capita', code: 'I18', name: 'Capita Mágica', cat: 'syrup', emoji: '🍫', unit: 'ml', price: 0.50, cost: 0.200, portion: 20 },
+      { id: 'sirope', code: 'I12', name: 'Sirope Choco / Caramelo', cat: 'syrup', emoji: '🍮', unit: 'ml', price: 0.51, cost: 0.205, portion: 20 },
+      { id: 'sirope_fresa', code: 'I25', name: 'Sirope de Fresa', cat: 'syrup', emoji: '🍓', unit: 'ml', price: 0.51, cost: 0.205, portion: 20 },
+      { id: 'sirope_kiwi', code: 'I26', name: 'Sirope de Kiwi', cat: 'syrup', emoji: '🥝', unit: 'ml', price: 0.51, cost: 0.205, portion: 20 },
+      { id: 'sirope_mora', code: 'I27', name: 'Sirope de Mora', cat: 'syrup', emoji: '🫐', unit: 'ml', price: 0.51, cost: 0.205, portion: 20 },
+    ];
+
+    const HOUSE_COMBOS = [
+      { id: 'oreo-tentacion', name: 'Oreo Tentación', desc: 'Tina 200 g + Galletas Oreo + capita mágica', img: 'https://i.postimg.cc/r0qXnZdb/image.png', emoji: '🍪', base: 'tina', extras: ['oreo', 'capita'] },
+      { id: 'pirulin-crunch', name: 'Pirulín Crunch', desc: 'Tina 200 g + Pirulín + capita mágica', img: 'https://i.postimg.cc/Q9fP68Z7/image.png', emoji: '🥢', base: 'tina', extras: ['pirulin', 'capita'] },
+      { id: 'flips-fiesta', name: 'Flips Fiesta', desc: 'Tina 200 g + Flips + capita mágica', img: 'https://i.postimg.cc/342Npcsq/image.png', emoji: '🍫', base: 'tina', extras: ['flips', 'capita'] },
+      { id: 'atardecer-tropical', name: 'Atardecer Tropical', desc: 'Tina 200 g + fresa + mango + arequipe', img: 'https://i.postimg.cc/RJdcvtY9/image.png', emoji: '🍓', base: 'tina', extras: ['fresa', 'mango', 'arequipe'] },
+      { id: 'brisa-tachira', name: 'Brisa del Táchira', desc: 'Tina 200 g + mora + parchita + guanábana', img: 'https://i.postimg.cc/v4f5mCkq/image.png', emoji: '🫐', base: 'tina', extras: ['mora', 'parchita', 'guanabana'] },
+      { id: 'sol-montana', name: 'Sol de la Montaña', desc: 'Tina 200 g + durazno + cambur + arequipe', img: 'https://i.postimg.cc/VS4rrwRB/image.png', emoji: '🍑', base: 'tina', extras: ['durazno', 'cambur', 'arequipe'] },
+    ];
+
+    let items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+    let selectedBase = 'tina';
+    let selectedExtras = new Set();
+    let cart = [];
+
+    function getItem(id) {
+      return items.find(i => i.id === id);
+    }
+
+    function getBaseMixMetrics(baseId) {
+      const mezcla = getItem('mezcla');
+      const ml = baseId === 'tina' ? 200 : (baseId === 'cono' ? 100 : 0);
+      if (!mezcla || ml === 0 || !mezcla.packSize) return { ml: 0, cost: 0, price: 0 };
+      const unitCost = (mezcla.packCost || 0) / mezcla.packSize;
+      const cost = unitCost * ml;
+      return {
+        ml,
+        cost: Number(cost.toFixed(4)),
+        price: Number((cost * MARGIN_MULTIPLIER).toFixed(4)),
+      };
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('pub-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._pubToastTimer);
+      window._pubToastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function switchPubTab(tab) {
+      ['menu', 'builder'].forEach(t => {
+        document.getElementById(`pub-view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`pub-tab-${t}`);
+        btn.className = t === tab
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-brand-pink text-white shadow'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-zinc-300 hover:bg-white/10';
+      });
+    }
+
+    function goToCart() {
+      switchPubTab('builder');
+      document.getElementById('pub-cart-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function getComboPrice(combo) {
+      const base = getItem(combo.base);
+      const mix = getBaseMixMetrics(combo.base);
+      let total = (base ? Number(base.price || 0) : 0) + mix.price;
+      combo.extras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) total += Number(it.price || 0);
+      });
+      return Number(total.toFixed(2));
+    }
+
+    function getComboCost(combo) {
+      const base = getItem(combo.base);
+      const mix = getBaseMixMetrics(combo.base);
+      let cost = (base ? Number(base.cost || 0) : 0) + mix.cost;
+      combo.extras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) cost += Number(it.cost || 0);
+      });
+      return Number(cost.toFixed(3));
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById('pub-menu-grid');
+      grid.innerHTML = HOUSE_COMBOS.map(c => {
+        const price = getComboPrice(c);
+        return `
+          <article class="bg-brand-card rounded-3xl overflow-hidden border border-brand-border hover:border-brand-pink/60 transition flex flex-col shadow-lg">
+            <div class="w-full h-52 bg-black/30 flex items-center justify-center p-3">
+              <img src="${c.img}" alt="${c.name}" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <span class="hidden text-6xl">${c.emoji}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-white font-heading">${c.name}</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">${c.desc}</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="text-lg font-black text-amber-400 font-heading">${formatCOP(price)} COP</div>
+                <button onclick="addComboToCart('${c.id}')" class="px-3.5 py-2 rounded-xl bg-brand-pink text-white text-xs font-black hover:opacity-95 transition">
+                  + Pedir
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function selectBase(id) {
+      selectedBase = id;
+      renderBuilder();
+    }
+
+    function toggleExtra(id) {
+      if (selectedExtras.has(id)) selectedExtras.delete(id);
+      else selectedExtras.add(id);
+      renderBuilder();
+    }
+
+    function renderBuilder() {
+      const bases = items.filter(i => i.cat === 'base');
+      document.getElementById('pub-builder-bases').innerHTML = bases.map(b => {
+        const active = selectedBase === b.id;
+        const mix = getBaseMixMetrics(b.id);
+        const totalBasePrice = Number(b.price || 0) + mix.price;
+        return `
+          <button onclick="selectBase('${b.id}')" class="p-3.5 rounded-xl border-2 text-left transition flex items-center justify-between gap-2 ${active ? 'border-brand-pink bg-brand-pink/15' : 'border-brand-border hover:border-white/30 bg-black/30'}">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${b.emoji}</span>
+              <div>
+                <div class="text-xs font-black text-white">${b.name}</div>
+                <div class="text-[10px] text-zinc-400">Incluye ${mix.ml} ml de helado</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-black text-amber-400">${formatCOP(totalBasePrice)} COP</div>
+              ${active ? '<span class="text-[10px] font-black text-pink-400">✓ Elegida</span>' : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const renderGrid = (id, cat) => {
+        const list = items.filter(i => i.cat === cat);
+        document.getElementById(id).innerHTML = list.map(it => {
+          const active = selectedExtras.has(it.id);
+          return `
+            <button onclick="toggleExtra('${it.id}')" class="relative p-3 rounded-xl border-2 text-left transition ${active ? 'border-emerald-500 bg-emerald-500/15' : 'border-brand-border hover:border-white/30 bg-black/30'}">
+              ${active ? '<span class="absolute top-2 right-2 w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] font-black flex items-center justify-center">✓</span>' : ''}
+              <div class="text-lg mb-1">${it.emoji}</div>
+              <div class="text-[11px] font-black text-white leading-tight pr-4">${it.name}</div>
+              <div class="text-[10px] text-zinc-400">${it.portion} ${it.unit}</div>
+              <div class="mt-1.5 text-xs font-black text-amber-400">${formatCOP(it.price)} COP</div>
+            </button>
+          `;
+        }).join('');
+      };
+
+      renderGrid('pub-builder-toppings', 'topping');
+      renderGrid('pub-builder-fruits', 'fruit');
+      renderGrid('pub-builder-syrups', 'syrup');
+
+      const baseObj = getItem(selectedBase);
+      const mix = getBaseMixMetrics(selectedBase);
+      let sub = (baseObj ? Number(baseObj.price || 0) : 0) + mix.price;
+      selectedExtras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) sub += Number(it.price || 0);
+      });
+      document.getElementById('pub-builder-subtotal').textContent = `${formatCOP(sub)} COP`;
+    }
+
+    function addComboToCart(comboId) {
+      const c = HOUSE_COMBOS.find(x => x.id === comboId);
+      if (!c) return;
+      cart.push({
+        uid: Date.now() + Math.random(),
+        title: c.name,
+        base: c.base,
+        extras: [...c.extras],
+        price: getComboPrice(c),
+        cost: getComboCost(c),
+      });
+      renderCart();
+      showToast(`✓ ${c.name} agregado`);
+    }
+
+    function addBuiltToCart() {
+      const baseObj = getItem(selectedBase);
+      if (!baseObj) return;
+      const mix = getBaseMixMetrics(baseObj.id);
+      const extrasArr = Array.from(selectedExtras);
+      let price = Number(baseObj.price || 0) + mix.price;
+      let cost = Number(baseObj.cost || 0) + mix.cost;
+      const names = [];
+      extrasArr.forEach(eid => {
+        const it = getItem(eid);
+        if (it) {
+          price += Number(it.price || 0);
+          cost += Number(it.cost || 0);
+          names.push(it.name);
+        }
+      });
+      cart.push({
+        uid: Date.now() + Math.random(),
+        title: names.length > 0 ? `${baseObj.name} + ${names.join(', ')}` : baseObj.name,
+        base: baseObj.id,
+        extras: extrasArr,
+        price: Number(price.toFixed(2)),
+        cost: Number(cost.toFixed(3)),
+      });
+      selectedExtras.clear();
+      renderBuilder();
+      renderCart();
+      showToast('✓ Helado agregado al pedido');
+    }
+
+    function removeFromCart(uid) {
+      cart = cart.filter(i => i.uid !== uid);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const total = cart.reduce((acc, i) => acc + i.price, 0);
+      document.getElementById('pub-cart-total').textContent = `${formatCOP(total)} COP`;
+      document.getElementById('pub-float-count').textContent = cart.length;
+      document.getElementById('pub-float-total').textContent = `${formatCOP(total)} COP`;
+
+      const container = document.getElementById('pub-cart-items');
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-zinc-500 py-6">Aún no has agregado helados.</div>`;
+        return;
+      }
+      container.innerHTML = cart.map(item => `
+        <div class="flex items-start justify-between gap-2 bg-black/40 rounded-xl p-2.5 border border-brand-border">
+          <div class="text-xs font-bold text-white leading-snug">${item.title}</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-black text-amber-400">${formatCOP(item.price)}</span>
+            <button onclick="removeFromCart(${item.uid})" class="text-red-400 hover:text-red-300 font-black text-xs">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function submitCustomerOrder() {
+      if (cart.length === 0) {
+        showToast('Agrega al menos un helado primero.');
+        return;
+      }
+      const nombre = (document.getElementById('pub-cliente-nombre').value || '').trim();
+      const tel = (document.getElementById('pub-cliente-tel').value || '').trim();
+      if (!nombre) {
+        showToast('Por favor escribe tu nombre o mesa.');
+        document.getElementById('pub-cliente-nombre').focus();
+        return;
+      }
+
+      const total = Number(cart.reduce((acc, i) => acc + i.price, 0).toFixed(2));
+      const cost = Number(cart.reduce((acc, i) => acc + (i.cost || 0), 0).toFixed(2));
+      const orderPayload = {
+        customerName: nombre,
+        customerPhone: tel,
+        items: cart.map(i => ({ title: i.title, base: i.base, extras: i.extras, price: i.price, cost: i.cost })),
+        total,
+        cost,
+        profit: Number((total - cost).toFixed(2)),
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+
+      const btn = document.getElementById('pub-send-btn');
+      btn.disabled = true;
+      btn.textContent = 'Enviando a caja...';
+
+      try {
+        if (typeof window.pushPendingOrder === 'function') {
+          await window.pushPendingOrder(orderPayload);
+        }
+      } catch (err) {
+        console.error('Error guardando pedido pendiente:', err);
+      }
+
+      const lines = cart.map((i, idx) => `${idx + 1}. ${i.title} — ${formatCOP(i.price)} COP`).join('\n');
+      const text = `🍦 *PEDIDO HARU CREAM*\n👤 Cliente/Mesa: ${nombre}${tel ? `\n📱 Tel: ${tel}` : ''}\n\n${lines}\n\n*Total:* ${formatCOP(total)} COP`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+
+      cart = [];
+      document.getElementById('pub-cliente-nombre').value = '';
+      document.getElementById('pub-cliente-tel').value = '';
+      renderCart();
+      btn.disabled = false;
+      btn.textContent = '📲 Enviar Pedido por WhatsApp';
+      showToast('✓ Pedido enviado a caja y WhatsApp');
+    }
+
+    window.applyCloudPrices = function(data) {
+      if (data && Array.isArray(data.items) && data.items.length > 0) {
+        items = data.items;
+        renderMenu();
+        renderBuilder();
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMenu();
+      renderBuilder();
+      renderCart();
+    });
+  </script>
+
+  <!-- Firebase en tiempo real (Solo lee precios y envía pedidos_pendientes) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE",
+      authDomain: "haru-cream.firebaseapp.com",
+      projectId: "haru-cream",
+      storageBucket: "haru-cream.firebasestorage.app",
+      messagingSenderId: "203321362610",
+      appId: "1:203321362610:web:e01b151964bfaf2943a1ab",
+      measurementId: "G-NCGKTHNFD1"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+      const stateRef = doc(db, "haru_cream", "main_state");
+      const pendingCol = collection(db, "pedidos_pendientes");
+
+      window.pushPendingOrder = async function(order) {
+        if (!auth.currentUser) {
+          try { await signInAnonymously(auth); } catch (e) {}
+        }
+        await addDoc(pendingCol, order);
+      };
+
+      (async () => {
+        try { await signInAnonymously(auth); } catch (e) {}
+        onSnapshot(stateRef, (snap) => {
+          if (snap.exists() && typeof window.applyCloudPrices === "function") {
+            window.applyCloudPrices(snap.data());
+          }
+        });
+      })();
+    } catch (err) {
+      console.error("Error inicializando Firebase:", err);
+    }
+  </script>
+</body>
+</html>
