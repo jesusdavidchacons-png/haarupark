@@ -28,11 +28,20 @@
     };
   </script>
   <style>
-    body { background-color: #F4EFE6; font-family: 'Inter', sans-serif; color: #0F2547; }
+    body {
+      background-color: #F4EFE6;
+      font-family: 'Inter', sans-serif;
+      color: #0F2547;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+    }
   </style>
 </head>
 <body class="min-h-screen pb-24">
 
+  <!-- Barra de navegación principal -->
   <header class="sticky top-0 z-40 bg-navy text-white shadow-md">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
@@ -43,7 +52,7 @@
         </div>
       </div>
 
-      <nav class="flex flex-wrap items-center gap-1.5 bg-white/10 p-1 rounded-xl">
+      <nav class="flex items-center gap-1.5 bg-white/10 p-1 rounded-xl">
         <button id="tab-menu" onclick="switchTab('menu')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-navy shadow-sm">
           Menú Visual
         </button>
@@ -53,14 +62,13 @@
         <button id="tab-admin" onclick="switchTab('admin')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-white/85 hover:bg-white/15">
           Control / Stock
         </button>
-        <button id="btn-tv-live" onclick="toggleTvLive()" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white/10 text-white hover:bg-white/20">
-          📺 Enviar a TV
-        </button>
       </nav>
     </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- ==================== VISTA 1: MENÚ VISUAL (SOLO HELADOS ARMADOS) ==================== -->
     <section id="view-menu" class="space-y-5">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -72,16 +80,25 @@
           + Armar mi propio helado
         </button>
       </div>
-      <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Renderizado por JS -->
+      </div>
     </section>
 
+    <!-- ==================== VISTA 2: ARMA TU HELADO (SELECCIÓN DIRECTA) ==================== -->
     <section id="view-builder" class="hidden space-y-6">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Columna de selección -->
         <div class="lg:col-span-8 space-y-5">
+          <!-- 1. Base -->
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-3">
             <h2 class="text-sm font-black uppercase tracking-wider text-navy">1. Elige tu Base</h2>
             <div id="builder-bases" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
           </div>
+
+          <!-- 2. Toppings (Selección directa) -->
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-black uppercase tracking-wider text-navy">2. Toppings (Toca para elegir)</h2>
@@ -89,6 +106,8 @@
             </div>
             <div id="builder-toppings" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
           </div>
+
+          <!-- 3. Frutas (Selección directa) -->
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-black uppercase tracking-wider text-navy">3. Frutas y Pulpas Frescas</h2>
@@ -96,6 +115,8 @@
             </div>
             <div id="builder-fruits" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
           </div>
+
+          <!-- 4. Syrups (Selección directa) -->
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-black uppercase tracking-wider text-navy">4. Syrups y Salsas</h2>
@@ -103,6 +124,8 @@
             </div>
             <div id="builder-syrups" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           </div>
+
+          <!-- Resumen actual -->
           <div class="bg-navy text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
             <div>
               <div class="text-[11px] font-bold uppercase tracking-wider text-white/70">Subtotal Helado</div>
@@ -114,18 +137,24 @@
           </div>
         </div>
 
+        <!-- Columna del Carrito / Pedido -->
         <aside id="cart-section" class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-4 lg:sticky lg:top-20">
           <div class="flex items-center justify-between border-b border-navy/10 pb-3">
             <h2 class="text-sm font-black uppercase tracking-wider text-navy">🛒 Tu Pedido</h2>
             <button onclick="clearCart()" class="text-[11px] font-bold text-red-600 hover:underline">Vaciar</button>
           </div>
-          <div id="cart-items" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+          <div id="cart-items" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <!-- Renderizado por JS -->
+          </div>
+
           <div class="border-t border-navy/10 pt-3 space-y-1">
             <div class="flex items-center justify-between text-base font-black text-navy">
               <span>Total Venta</span>
               <span id="cart-total-cop">0 COP</span>
             </div>
           </div>
+
           <div class="space-y-2 pt-1">
             <button onclick="registerSale()" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700 transition shadow-sm">
               ✓ Registrar Venta y Descontar Stock
@@ -138,7 +167,24 @@
       </div>
     </section>
 
+    <!-- ==================== VISTA 3: CONTROL / STOCK ==================== -->
     <section id="view-admin" class="hidden space-y-5">
+
+      <!-- Bandeja de Pedidos Entrantes desde la página pública -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-300 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-black text-navy">🔔 Pedidos Entrantes (Web / WhatsApp)</h2>
+            <span id="pending-count-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black">0</span>
+          </div>
+          <span class="text-[11px] text-navy/60">Llegan solos cuando el cliente envía su pedido en <code>menu-helados.html</code></span>
+        </div>
+        <div id="pending-orders-list" class="space-y-2">
+          <div class="text-xs text-navy/45 py-2">No hay pedidos pendientes por confirmar.</div>
+        </div>
+      </div>
+
+      <!-- Tarjetas de resumen -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-navy/10">
           <div class="text-[11px] font-bold uppercase text-navy/50">Ventas Totales (COP)</div>
@@ -158,23 +204,34 @@
         </div>
       </div>
 
+      <!-- Barra de Registro por Voz -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-navy/10 flex flex-wrap items-center justify-between gap-3">
         <div class="space-y-0.5">
           <h2 class="text-sm font-black text-navy">🎤 Registro y Edición por Voz</h2>
-          <p id="voice-status" class="text-[11px] text-navy/65">Ej: «Agregar 2000 de fresa».</p>
+          <p id="voice-status" class="text-[11px] text-navy/65">
+            Ej: «Agregar 2000 de fresa», «Cambiar stock inicial de mezcla a 6000», «Cambiar costo envase de oreo a 15600 pesos».
+          </p>
         </div>
         <button id="voice-btn" onclick="toggleVoiceInput()" class="px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-black hover:bg-navy-soft transition shadow-sm flex items-center gap-2">
           <span id="voice-btn-text">🎤 Hablar</span>
         </button>
       </div>
 
+      <!-- Resumen Diario y Reporte Semanal -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-navy/10 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-sm font-black text-navy">Control Diario y Reporte Semanal</h2>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-black text-navy">Control Diario y Reporte Semanal de Ganancias</h2>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">🔒 Solo lectura</span>
+            </div>
+            <p class="text-[11px] text-navy/60">Registro automático e inalterable de cada venta confirmada en el sistema.</p>
+          </div>
           <button onclick="sendWeeklyReportWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">
             📲 Enviar Reporte Semanal
           </button>
         </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="rounded-xl bg-cream border border-navy/10 p-3">
             <div class="text-[10px] font-bold uppercase text-navy/55">Ventas Hoy</div>
@@ -189,11 +246,16 @@
             <div id="daily-profit" class="text-lg font-black text-emerald-700">0 COP</div>
           </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
               <tr>
-                <th class="px-3 py-2">Día</th><th class="px-3 py-2">Pedidos</th><th class="px-3 py-2">Ventas COP</th><th class="px-3 py-2">Costo COP</th><th class="px-3 py-2">Ganancia COP</th>
+                <th class="px-3 py-2">Día</th>
+                <th class="px-3 py-2">Pedidos</th>
+                <th class="px-3 py-2">Ventas COP</th>
+                <th class="px-3 py-2">Costo COP</th>
+                <th class="px-3 py-2">Ganancia COP</th>
               </tr>
             </thead>
             <tbody id="weekly-report-body" class="divide-y divide-slate-100"></tbody>
@@ -201,26 +263,48 @@
         </div>
       </div>
 
+      <!-- Sincronizar con Google Sheets -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-navy/10 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-black text-navy">Sincronizar con Google Sheets</h2>
+          <div>
+            <h2 class="text-sm font-black text-navy">Sincronizar con Google Sheets (Insumos_Heladeria)</h2>
+            <p class="text-[11px] text-navy/60">Lee Col E (Presentación), Col F (Precio Compra), Col G (Costo Porción) y Col H (Porción) · Calcula precio al público con <strong>× 2.5 (+150%)</strong>.</p>
+          </div>
           <div class="flex items-center gap-2">
-            <button onclick="refillWeeklyStock()" class="px-3 py-1.5 rounded-lg bg-gold-light text-navy text-[11px] font-bold">↺ Rellenar Stock</button>
-            <button onclick="resetDefaults()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Restaurar</button>
+            <button onclick="refillWeeklyStock()" class="px-3 py-1.5 rounded-lg bg-gold-light text-navy text-[11px] font-bold hover:opacity-90 transition">
+              ↺ Rellenar Stock Semanal
+            </button>
+            <button onclick="resetDefaults()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold hover:bg-slate-200 transition">
+              Restaurar Originales
+            </button>
           </div>
         </div>
         <div class="flex flex-wrap sm:flex-nowrap gap-2">
           <input id="sheet-url-input" type="url" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-navy/20 text-xs" />
-          <button onclick="syncFromGoogleSheet()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">↻ Sincronizar</button>
+          <button onclick="syncFromGoogleSheet()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700 transition whitespace-nowrap">
+            ↻ Sincronizar Sheet
+          </button>
         </div>
       </div>
 
+      <!-- Tabla editable de insumos -->
       <div class="bg-white rounded-2xl shadow-sm border border-navy/10 overflow-hidden">
+        <div class="px-4 py-3 border-b border-navy/10 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-black text-navy">Inventario y Precios Editables</h2>
+          <span class="text-[11px] font-semibold text-red-600">Alerta automática en rojo cuando Stock Actual ≤ 20%</span>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead class="bg-slate-50 text-slate-500 uppercase font-bold">
               <tr>
-                <th class="px-4 py-3">Insumo</th><th class="px-2 py-3">Envase</th><th class="px-2 py-3">Porción</th><th class="px-2 py-3">Precio COP</th><th class="px-2 py-3">Inicial</th><th class="px-2 py-3">Actual</th><th class="px-2 py-3">%</th><th class="px-3 py-3">Estado</th>
+                <th class="px-4 py-3">Insumo</th>
+                <th class="px-2 py-3">Envase (COP / Tam.)</th>
+                <th class="px-2 py-3">Porción</th>
+                <th class="px-2 py-3">Precio COP</th>
+                <th class="px-2 py-3">Stock Inicial</th>
+                <th class="px-2 py-3">Stock Actual</th>
+                <th class="px-2 py-3">% Disp.</th>
+                <th class="px-3 py-3">Estado</th>
               </tr>
             </thead>
             <tbody id="admin-table-body" class="divide-y divide-slate-100"></tbody>
@@ -230,195 +314,622 @@
     </section>
   </main>
 
-  <button id="floating-cart-btn" onclick="goToCart()" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-full bg-navy text-white font-black text-xs sm:text-sm shadow-xl border-2 border-gold">
-    <span>🛒</span><span id="floating-cart-count">0</span><span class="text-white/40">·</span><span id="floating-cart-total">0 COP</span>
+  <!-- Botón flotante del carrito (SIEMPRE visible) -->
+  <button id="floating-cart-btn" onclick="goToCart()" class="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-full bg-navy text-white font-black text-xs sm:text-sm shadow-xl border-2 border-gold hover:bg-navy-soft transition active:scale-95">
+    <span>🛒</span>
+    <span id="floating-cart-count">0</span>
+    <span class="text-white/40">·</span>
+    <span id="floating-cart-total">0 COP</span>
   </button>
 
+  <!-- Toast de notificación -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
 
+  <!-- Lógica principal de la aplicación -->
   <script>
     const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1ciSrIB6hYdTnk6DCudrKCMV5zBIk0TatrhAbAETyo7E/edit?gid=0#gid=0';
     const STORAGE_KEY = 'haru_cream_state_v1';
-    const COP_RATE = 3900;
-    const MARGIN_MULTIPLIER = 2.5;
+    const COP_RATE = 3900; // Tasa: 3.900 pesos por dólar
+    const MARGIN_MULTIPLIER = 2.5; // +150% de ganancia sobre el costo (1 + 1.50 = 2.5)
     const WHATSAPP_NUMBER = '584162156043';
 
-    function formatCOP(usd) { return Math.round(Number(usd || 0) * COP_RATE).toLocaleString('es-CO'); }
+    function formatCOP(usd) {
+      return Math.round(Number(usd || 0) * COP_RATE).toLocaleString('es-CO');
+    }
 
     const DEFAULT_ITEMS = [
       { id: 'mezcla', code: 'I01', name: 'Mezcla Base (Soft-Serve)', cat: 'insumo', emoji: '🥛', unit: 'ml', price: 1.9231, cost: 0.7692, packSize: 4000, packCost: 15.3846, portion: 200, stockInit: 6000, stockCurr: 6000 },
       { id: 'tina', code: 'TINA', name: 'Tina 200 g', cat: 'base', emoji: '🍨', unit: 'und', price: 0.3205, cost: 0.1282, packSize: 1, packCost: 0.1282, portion: 1, stockInit: 100, stockCurr: 100 },
       { id: 'cono', code: 'CONO', name: 'Cono 100 g', cat: 'base', emoji: '🍦', unit: 'und', price: 0.3205, cost: 0.1282, packSize: 1, packCost: 0.1282, portion: 1, stockInit: 100, stockCurr: 100 },
+      { id: 'pistacho', code: 'I28', name: 'Crema de Pistacho', cat: 'topping', emoji: '💚', unit: 'g', price: 1.00, cost: 0.400, packSize: 500, packCost: 10.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
       { id: 'oreo', code: 'I04', name: 'Galletas Oreo', cat: 'topping', emoji: '🍪', unit: 'g', price: 0.74, cost: 0.296, packSize: 432, packCost: 4.00, portion: 32, stockInit: 1600, stockCurr: 1600 },
       { id: 'pirulin', code: 'I05', name: 'Pirulín', cat: 'topping', emoji: '🥢', unit: 'g', price: 1.08, cost: 0.433, packSize: 150, packCost: 2.00, portion: 33, stockInit: 600, stockCurr: 600 },
       { id: 'flips', code: 'I06', name: 'Flips (Cereal)', cat: 'topping', emoji: '🍫', unit: 'g', price: 1.02, cost: 0.406, packSize: 400, packCost: 5.00, portion: 33, stockInit: 1500, stockCurr: 1500 },
-      { id: 'fresa', code: 'I07', name: 'Fresa', cat: 'fruit', emoji: '🍓', unit: 'g', price: 0.75, cost: 0.300, packSize: 1000, packCost: 3.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'pepitas', code: 'I15', name: 'Pepitas de Colores', cat: 'topping', emoji: '🌈', unit: 'g', price: 0.25, cost: 0.100, packSize: 1000, packCost: 5.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'mani', code: 'I16', name: 'Maní Triturado', cat: 'topping', emoji: '🥜', unit: 'g', price: 1.00, cost: 0.400, packSize: 100, packCost: 2.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'chispas', code: 'I17', name: 'Chispas de Choco', cat: 'topping', emoji: '💧', unit: 'g', price: 0.80, cost: 0.320, packSize: 250, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'coco', code: 'I24', name: 'Coco Rallado', cat: 'topping', emoji: '🥥', unit: 'g', price: 0.45, cost: 0.180, packSize: 500, packCost: 4.50, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'cambur', code: 'I10', name: 'Cambur', cat: 'fruit', emoji: '🍌', unit: 'g', price: 0.50, cost: 0.200, packSize: 1000, packCost: 2.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
       { id: 'mango', code: 'I23', name: 'Mango', cat: 'fruit', emoji: '🥭', unit: 'g', price: 0.63, cost: 0.250, packSize: 1000, packCost: 2.50, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'fresa', code: 'I07', name: 'Fresa', cat: 'fruit', emoji: '🍓', unit: 'g', price: 0.75, cost: 0.300, packSize: 1000, packCost: 3.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'pina', code: 'I11', name: 'Piña', cat: 'fruit', emoji: '🍍', unit: 'g', price: 0.75, cost: 0.300, packSize: 1000, packCost: 3.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'mora', code: 'I20', name: 'Mora', cat: 'fruit', emoji: '🫐', unit: 'g', price: 0.75, cost: 0.300, packSize: 1000, packCost: 3.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'parchita', code: 'I21', name: 'Parchita', cat: 'fruit', emoji: '💛', unit: 'g', price: 0.75, cost: 0.300, packSize: 1000, packCost: 3.00, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'guanabana', code: 'I22', name: 'Guanábana', cat: 'fruit', emoji: '🍈', unit: 'g', price: 0.88, cost: 0.350, packSize: 1000, packCost: 3.50, portion: 100, stockInit: 2000, stockCurr: 2000 },
+      { id: 'durazno', code: 'I09', name: 'Durazno', cat: 'fruit', emoji: '🍑', unit: 'g', price: 1.50, cost: 0.600, packSize: 1000, packCost: 6.00, portion: 100, stockInit: 1500, stockCurr: 1500 },
+      { id: 'kiwi', code: 'I08', name: 'Kiwi', cat: 'fruit', emoji: '🥝', unit: 'g', price: 2.50, cost: 1.000, packSize: 1000, packCost: 10.00, portion: 100, stockInit: 1000, stockCurr: 1000 },
       { id: 'arequipe', code: 'I19', name: 'Arequipe', cat: 'syrup', emoji: '🍯', unit: 'ml', price: 0.27, cost: 0.107, packSize: 750, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
       { id: 'capita', code: 'I18', name: 'Capita Mágica', cat: 'syrup', emoji: '🍫', unit: 'ml', price: 0.50, cost: 0.200, packSize: 1000, packCost: 10.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'sirope', code: 'I12', name: 'Sirope Choco / Caramelo', cat: 'syrup', emoji: '🍮', unit: 'ml', price: 0.51, cost: 0.205, packSize: 390, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'sirope_fresa', code: 'I25', name: 'Sirope de Fresa', cat: 'syrup', emoji: '🍓', unit: 'ml', price: 0.51, cost: 0.205, packSize: 390, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'sirope_kiwi', code: 'I26', name: 'Sirope de Kiwi', cat: 'syrup', emoji: '🥝', unit: 'ml', price: 0.51, cost: 0.205, packSize: 390, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
+      { id: 'sirope_mora', code: 'I27', name: 'Sirope de Mora', cat: 'syrup', emoji: '🫐', unit: 'ml', price: 0.51, cost: 0.205, packSize: 390, packCost: 4.00, portion: 20, stockInit: 1000, stockCurr: 1000 },
     ];
 
     const HOUSE_COMBOS = [
       { id: 'oreo-tentacion', name: 'Oreo Tentación', desc: 'Tina 200 g + Galletas Oreo + capita mágica', img: 'https://i.postimg.cc/r0qXnZdb/image.png', emoji: '🍪', base: 'tina', extras: ['oreo', 'capita'] },
       { id: 'pirulin-crunch', name: 'Pirulín Crunch', desc: 'Tina 200 g + Pirulín + capita mágica', img: 'https://i.postimg.cc/Q9fP68Z7/image.png', emoji: '🥢', base: 'tina', extras: ['pirulin', 'capita'] },
       { id: 'flips-fiesta', name: 'Flips Fiesta', desc: 'Tina 200 g + Flips + capita mágica', img: 'https://i.postimg.cc/342Npcsq/image.png', emoji: '🍫', base: 'tina', extras: ['flips', 'capita'] },
+      { id: 'atardecer-tropical', name: 'Atardecer Tropical', desc: 'Tina 200 g + fresa + mango + arequipe', img: 'https://i.postimg.cc/RJdcvtY9/image.png', emoji: '🍓', base: 'tina', extras: ['fresa', 'mango', 'arequipe'] },
+      { id: 'brisa-tachira', name: 'Brisa del Táchira', desc: 'Tina 200 g + mora + parchita + guanábana', img: 'https://i.postimg.cc/v4f5mCkq/image.png', emoji: '🫐', base: 'tina', extras: ['mora', 'parchita', 'guanabana'] },
+      { id: 'sol-montana', name: 'Sol de la Montaña', desc: 'Tina 200 g + durazno + cambur + arequipe', img: 'https://i.postimg.cc/VS4rrwRB/image.png', emoji: '🍑', base: 'tina', extras: ['durazno', 'cambur', 'arequipe'] },
     ];
 
-    let state = { items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)), sales: [], sheetUrl: DEFAULT_SHEET_URL };
+    let state = {
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      sales: [],
+      sheetUrl: DEFAULT_SHEET_URL,
+    };
+
     let selectedBase = 'tina';
     let selectedExtras = new Set();
     let cart = [];
-    let tvLiveActive = false;
+    let recognition = null;
+    let isListening = false;
+    let pendingOrders = [];
 
-    function getItem(id) { return state.items.find(i => i.id === id); }
+    function getItem(id) {
+      return state.items.find(i => i.id === id);
+    }
+
     function getBaseMixMetrics(baseId) {
       const mezcla = getItem('mezcla');
       const ml = baseId === 'tina' ? 200 : (baseId === 'cono' ? 100 : 0);
-      if (!mezcla || !ml || !mezcla.packSize) return { ml: 0, cost: 0, price: 0 };
-      const cost = ((mezcla.packCost || 0) / mezcla.packSize) * ml;
-      return { ml, cost: Number(cost.toFixed(4)), price: Number((cost * MARGIN_MULTIPLIER).toFixed(4)) };
+      if (!mezcla || ml === 0) return { ml: 0, cost: 0, price: 0 };
+      const packSize = Number(mezcla.packSize) || 0;
+      const packCost = Number(mezcla.packCost) || 0;
+      if (packSize <= 0 || packCost <= 0) {
+        const basePortion = Number(mezcla.portion) || 200;
+        const unitPrice = (Number(mezcla.price) || 0) / basePortion;
+        const unitCost = (Number(mezcla.cost) || 0) / basePortion;
+        return {
+          ml,
+          cost: Number((unitCost * ml).toFixed(4)),
+          price: Number((unitPrice * ml).toFixed(4)),
+        };
+      }
+      const unitCost = packCost / packSize;
+      const cost = unitCost * ml;
+      return {
+        ml,
+        cost: Number(cost.toFixed(4)),
+        price: Number((cost * MARGIN_MULTIPLIER).toFixed(4)),
+      };
     }
+
+    function renderPendingOrders() {
+      const badge = document.getElementById('pending-count-badge');
+      const list = document.getElementById('pending-orders-list');
+      if (!badge || !list) return;
+      badge.textContent = pendingOrders.length;
+      if (pendingOrders.length === 0) {
+        list.innerHTML = '<div class="text-xs text-navy/45 py-2">No hay pedidos pendientes por confirmar.</div>';
+        return;
+      }
+      list.innerHTML = pendingOrders.map(o => {
+        const itemsText = Array.isArray(o.items) ? o.items.map(i => `• ${i.title}`).join('<br/>') : '';
+        return `
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="text-xs font-black text-navy">
+                👤 ${o.customerName || 'Cliente'} ${o.customerPhone ? `<span class="text-navy/60 font-semibold">· ${o.customerPhone}</span>` : ''}
+              </div>
+              <div class="text-[11px] text-navy/80 leading-snug">${itemsText}</div>
+              <div class="text-xs font-black text-emerald-700">Total: ${formatCOP(o.total || 0)} COP</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="confirmPendingOrder('${o.docId}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700 transition shadow-sm">
+                ✓ Cobrar y Descontar Stock
+              </button>
+              <button onclick="dismissPendingOrder('${o.docId}')" class="px-2.5 py-2 rounded-xl bg-red-100 text-red-700 text-xs font-bold hover:bg-red-200 transition" title="Descartar">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function confirmPendingOrder(docId) {
+      const order = pendingOrders.find(o => o.docId === docId);
+      if (!order) return;
+
+      const mezcla = getItem('mezcla');
+      (order.items || []).forEach(item => {
+        const baseObj = getItem(item.base);
+        if (baseObj) baseObj.stockCurr = Math.max(0, baseObj.stockCurr - 1);
+        if (mezcla) {
+          const mlUsados = item.base === 'tina' ? 200 : (item.base === 'cono' ? 100 : 0);
+          mezcla.stockCurr = Math.max(0, mezcla.stockCurr - mlUsados);
+        }
+        (item.extras || []).forEach(eid => {
+          const ex = getItem(eid);
+          if (ex) ex.stockCurr = Math.max(0, ex.stockCurr - (ex.portion || 1));
+        });
+      });
+
+      state.sales.push({
+        id: Date.now(),
+        date: new Date().toISOString(),
+        items: (order.items || []).map(i => i.title),
+        total: Number(order.total || 0),
+        cost: Number(order.cost || 0),
+        profit: Number(order.profit || 0),
+      });
+
+      saveState();
+      if (typeof window.deleteCloudPendingOrder === 'function') {
+        await window.deleteCloudPendingOrder(docId);
+      }
+      renderAll();
+      showToast(`✓ Pedido de ${order.customerName} cobrado y stock descontado`);
+    }
+
+    async function dismissPendingOrder(docId) {
+      if (typeof window.deleteCloudPendingOrder === 'function') {
+        await window.deleteCloudPendingOrder(docId);
+      }
+      showToast('Pedido descartado.');
+    }
+
+    window.applyPendingOrders = function(list) {
+      pendingOrders = Array.isArray(list) ? list : [];
+      renderPendingOrders();
+    };
 
     function showToast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.remove('opacity-0'); el.classList.add('opacity-100');
-      clearTimeout(window._t); window._t = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2500);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2800);
     }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (typeof window.saveCloudState === 'function') window.saveCloudState(state);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          items: state.items,
+          sales: state.sales,
+          sheetUrl: state.sheetUrl,
+        }));
+      } catch (err) {
+        console.error('Error guardando en localStorage:', err);
+      }
+      if (typeof window.saveCloudState === 'function') {
+        window.saveCloudState(state);
+      }
     }
+
     function loadLocalState() {
-      try { const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (raw?.items?.length) state = raw; } catch (_) {}
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length > 0) {
+          state.items = parsed.items;
+        }
+        if (parsed && Array.isArray(parsed.sales)) {
+          state.sales = parsed.sales;
+        }
+        if (parsed && parsed.sheetUrl) {
+          state.sheetUrl = parsed.sheetUrl;
+        }
+      } catch (err) {
+        console.error('Error cargando de localStorage:', err);
+      }
     }
-    window.applyCloudState = (d) => { if (d?.items?.length) { state = { ...state, ...d }; renderAll(); } };
+
+    window.applyCloudState = function(data) {
+      if (data && Array.isArray(data.items) && data.items.length > 0) {
+        state.items = data.items;
+      }
+      if (data && Array.isArray(data.sales)) {
+        state.sales = data.sales;
+      }
+      if (data && data.sheetUrl) {
+        state.sheetUrl = data.sheetUrl;
+      }
+      renderAll();
+    };
 
     function switchTab(tab) {
       ['menu', 'builder', 'admin'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`tab-${t}`).className = t === tab
-          ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-navy shadow-sm'
-          : 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-white/85 hover:bg-white/15';
-      });
-    }
-    function goToCart() { switchTab('builder'); document.getElementById('cart-section')?.scrollIntoView({ behavior: 'smooth' }); }
-
-    function toggleTvLive() {
-      tvLiveActive = !tvLiveActive;
-      const btn = document.getElementById('btn-tv-live');
-      btn.className = tvLiveActive
-        ? 'px-3 py-1.5 rounded-lg text-xs font-black transition bg-emerald-500 text-white shadow-sm animate-pulse'
-        : 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white/10 text-white hover:bg-white/20';
-      btn.textContent = tvLiveActive ? '🔴 EN VIVO en TV' : '📺 Enviar a TV';
-      pushLiveToTv();
-      showToast(tvLiveActive ? '📺 Transmitiendo al TV en tiempo real' : 'Transmisión al TV detenida');
-    }
-
-    function pushLiveToTv() {
-      if (typeof window.sendLiveDisplayToCloud !== 'function') return;
-      const baseObj = getItem(selectedBase);
-      const mix = getBaseMixMetrics(selectedBase);
-      const extras = Array.from(selectedExtras).map(id => {
-        const it = getItem(id);
-        return it ? { id: it.id, name: it.name, emoji: it.emoji, priceCOP: formatCOP(it.price) } : null;
-      }).filter(Boolean);
-      let subtotal = (baseObj ? Number(baseObj.price || 0) : 0) + mix.price;
-      selectedExtras.forEach(eid => { const it = getItem(eid); if (it) subtotal += Number(it.price || 0); });
-      const cartTotal = cart.reduce((acc, i) => acc + i.price, 0);
-
-      window.sendLiveDisplayToCloud({
-        active: tvLiveActive,
-        base: baseObj ? { name: baseObj.name, emoji: baseObj.emoji, ml: mix.ml, priceCOP: formatCOP(Number(baseObj.price || 0) + mix.price) } : null,
-        extras,
-        subtotalCOP: formatCOP(subtotal),
-        cart: cart.map(c => ({ title: c.title, priceCOP: formatCOP(c.price) })),
-        cartTotalCOP: formatCOP(cartTotal),
-        updatedAt: Date.now()
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-navy shadow-sm';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-white/85 hover:bg-white/15';
+        }
       });
     }
 
-    function selectBase(id) { selectedBase = id; renderBuilder(); if (tvLiveActive) pushLiveToTv(); }
-    function toggleExtra(id) { selectedExtras.has(id) ? selectedExtras.delete(id) : selectedExtras.add(id); renderBuilder(); if (tvLiveActive) pushLiveToTv(); }
-
-    function addComboToCart(id) {
-      const c = HOUSE_COMBOS.find(x => x.id === id); if (!c) return;
-      const base = getItem(c.base); const mix = getBaseMixMetrics(c.base);
-      let price = (base?.price || 0) + mix.price;
-      c.extras.forEach(eid => { price += (getItem(eid)?.price || 0); });
-      cart.push({ uid: Date.now() + Math.random(), title: c.name, base: c.base, extras: [...c.extras], price });
-      renderCart(); if (tvLiveActive) pushLiveToTv(); showToast(`✓ ${c.name} agregado`);
+    function goToCart() {
+      switchTab('builder');
+      const sec = document.getElementById('cart-section');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function addBuiltToCart() {
-      const baseObj = getItem(selectedBase); if (!baseObj) return;
-      const mix = getBaseMixMetrics(baseObj.id);
-      const extrasArr = Array.from(selectedExtras);
-      let price = (baseObj.price || 0) + mix.price;
-      const names = extrasArr.map(eid => { const it = getItem(eid); price += (it?.price || 0); return it?.name; }).filter(Boolean);
-      cart.push({ uid: Date.now() + Math.random(), title: names.length ? `${baseObj.name} + ${names.join(', ')}` : baseObj.name, base: baseObj.id, extras: extrasArr, price });
-      selectedExtras.clear(); renderBuilder(); renderCart(); if (tvLiveActive) pushLiveToTv(); showToast('✓ Helado agregado');
+    function getComboPrice(combo) {
+      const base = getItem(combo.base);
+      const mix = getBaseMixMetrics(combo.base);
+      let total = (base ? Number(base.price || 0) : 0) + mix.price;
+      combo.extras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) total += Number(it.price || 0);
+      });
+      return Number(total.toFixed(2));
     }
 
-    function removeFromCart(uid) { cart = cart.filter(i => i.uid !== uid); renderCart(); if (tvLiveActive) pushLiveToTv(); }
-    function clearCart() { cart = []; renderCart(); if (tvLiveActive) pushLiveToTv(); }
+    function getComboCost(combo) {
+      const base = getItem(combo.base);
+      const mix = getBaseMixMetrics(combo.base);
+      let cost = (base ? Number(base.cost || 0) : 0) + mix.cost;
+      combo.extras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) cost += Number(it.cost || 0);
+      });
+      return Number(cost.toFixed(3));
+    }
 
     function renderMenu() {
-      document.getElementById('menu-grid').innerHTML = HOUSE_COMBOS.map(c => {
-        const base = getItem(c.base); const mix = getBaseMixMetrics(c.base);
-        let price = (base?.price || 0) + mix.price;
-        c.extras.forEach(eid => { price += (getItem(eid)?.price || 0); });
-        return `<article class="bg-white rounded-3xl overflow-hidden border border-navy/10 shadow-sm flex flex-col">
-          <div class="w-full h-52 bg-cream flex items-center justify-center p-2"><img src="${c.img}" alt="${c.name}" class="w-full h-full object-contain"/></div>
-          <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-            <div><h3 class="text-base font-black text-navy">${c.name}</h3><p class="text-xs text-navy/60">${c.desc}</p></div>
-            <div class="flex items-center justify-between"><div class="text-lg font-black text-navy">${formatCOP(price)} COP</div><button onclick="addComboToCart('${c.id}')" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-black">+ Agregar</button></div>
-          </div>
-        </article>`;
+      const grid = document.getElementById('menu-grid');
+      grid.innerHTML = HOUSE_COMBOS.map(c => {
+        const price = getComboPrice(c);
+        return `
+          <article class="bg-white rounded-3xl overflow-hidden border border-navy/10 shadow-sm hover:shadow-md transition flex flex-col">
+            <div class="w-full h-52 sm:h-56 bg-cream flex items-center justify-center overflow-hidden p-2">
+              <img
+                src="${c.img}"
+                alt="${c.name}"
+                class="w-full h-full object-contain"
+                onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+              />
+              <span class="hidden text-6xl">${c.emoji}</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-base font-black text-navy">${c.name}</h3>
+                <p class="text-xs text-navy/60 mt-0.5">${c.desc}</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div>
+                  <div class="text-lg font-black text-navy">${formatCOP(price)} COP</div>
+                </div>
+                <button onclick="addComboToCart('${c.id}')" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-black hover:bg-navy-soft transition shadow-sm">
+                  + Agregar al Pedido
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
       }).join('');
+    }
+
+    function selectBase(id) {
+      selectedBase = id;
+      renderBuilder();
+    }
+
+    function toggleExtra(id) {
+      if (selectedExtras.has(id)) {
+        selectedExtras.delete(id);
+      } else {
+        selectedExtras.add(id);
+      }
+      renderBuilder();
     }
 
     function renderBuilder() {
       const bases = state.items.filter(i => i.cat === 'base');
       document.getElementById('builder-bases').innerHTML = bases.map(b => {
-        const active = selectedBase === b.id; const mix = getBaseMixMetrics(b.id);
-        return `<button onclick="selectBase('${b.id}')" class="p-3.5 rounded-xl border-2 text-left flex justify-between ${active ? 'border-navy bg-navy/5' : 'border-navy/10 bg-white'}">
-          <div><div class="text-xs font-black text-navy">${b.emoji} ${b.name}</div><div class="text-[10px] text-navy/50">${mix.ml} ml mezcla</div></div>
-          <div class="text-sm font-black text-navy">${formatCOP((b.price || 0) + mix.price)} COP</div>
-        </button>`;
+        const active = selectedBase === b.id;
+        const mix = getBaseMixMetrics(b.id);
+        const totalBasePrice = Number(b.price || 0) + mix.price;
+        return `
+          <button onclick="selectBase('${b.id}')" class="p-3.5 rounded-xl border-2 text-left transition flex items-center justify-between gap-2 ${active ? 'border-navy bg-navy/5' : 'border-navy/10 hover:border-navy/30 bg-white'}">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${b.emoji}</span>
+              <div>
+                <div class="text-xs font-black text-navy">${b.name}</div>
+                <div class="text-[10px] font-semibold text-navy/50">Incluye ${mix.ml} ml de mezcla</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-black text-navy">${formatCOP(totalBasePrice)} COP</div>
+              ${active ? '<span class="text-[10px] font-black text-emerald-700">✓ Elegida</span>' : ''}
+            </div>
+          </button>
+        `;
       }).join('');
 
-      const renderCat = (elId, cat) => {
-        document.getElementById(elId).innerHTML = state.items.filter(i => i.cat === cat).map(it => {
+      const renderSelectableGrid = (containerId, cat) => {
+        const list = state.items.filter(i => i.cat === cat);
+        document.getElementById(containerId).innerHTML = list.map(it => {
           const active = selectedExtras.has(it.id);
-          return `<button onclick="toggleExtra('${it.id}')" class="p-3 rounded-xl border-2 text-left ${active ? 'border-emerald-600 bg-emerald-50' : 'border-navy/10 bg-white'}">
-            <div class="text-lg">${it.emoji}</div><div class="text-[11px] font-black text-navy">${it.name}</div><div class="text-xs font-black text-navy">${formatCOP(it.price)} COP</div>
-          </button>`;
+          return `
+            <button onclick="toggleExtra('${it.id}')" class="relative p-3 rounded-xl border-2 text-left transition ${active ? 'border-emerald-600 bg-emerald-50/70' : 'border-navy/10 hover:border-navy/30 bg-white'}">
+              ${active ? '<span class="absolute top-2 right-2 w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center">✓</span>' : ''}
+              <div class="text-lg mb-1">${it.emoji}</div>
+              <div class="text-[11px] font-black text-navy leading-tight pr-4">${it.name}</div>
+              <div class="text-[10px] text-navy/50">${it.portion} ${it.unit}</div>
+              <div class="mt-1.5">
+                <span class="text-xs font-black text-navy">${formatCOP(it.price)} COP</span>
+              </div>
+            </button>
+          `;
         }).join('');
       };
-      renderCat('builder-toppings', 'topping'); renderCat('builder-fruits', 'fruit'); renderCat('builder-syrups', 'syrup');
 
-      const baseObj = getItem(selectedBase); const mix = getBaseMixMetrics(selectedBase);
-      let sub = (baseObj?.price || 0) + mix.price;
-      selectedExtras.forEach(eid => { sub += (getItem(eid)?.price || 0); });
+      renderSelectableGrid('builder-toppings', 'topping');
+      renderSelectableGrid('builder-fruits', 'fruit');
+      renderSelectableGrid('builder-syrups', 'syrup');
+
+      const baseObj = getItem(selectedBase);
+      const mix = getBaseMixMetrics(selectedBase);
+      let sub = (baseObj ? Number(baseObj.price || 0) : 0) + mix.price;
+      selectedExtras.forEach(eid => {
+        const it = getItem(eid);
+        if (it) sub += Number(it.price || 0);
+      });
       document.getElementById('builder-subtotal-cop').textContent = `${formatCOP(sub)} COP`;
     }
 
+    function addComboToCart(comboId) {
+      const c = HOUSE_COMBOS.find(x => x.id === comboId);
+      if (!c) return;
+      cart.push({
+        uid: Date.now() + Math.random(),
+        title: c.name,
+        base: c.base,
+        extras: [...c.extras],
+        price: getComboPrice(c),
+        cost: getComboCost(c),
+      });
+      renderCart();
+      showToast(`✓ ${c.name} agregado al pedido`);
+    }
+
+    function addBuiltToCart() {
+      const baseObj = getItem(selectedBase);
+      if (!baseObj) return;
+      const mix = getBaseMixMetrics(baseObj.id);
+      const extrasArr = Array.from(selectedExtras);
+      let price = Number(baseObj.price || 0) + mix.price;
+      let cost = Number(baseObj.cost || 0) + mix.cost;
+      const extraNames = [];
+      extrasArr.forEach(eid => {
+        const it = getItem(eid);
+        if (it) {
+          price += Number(it.price || 0);
+          cost += Number(it.cost || 0);
+          extraNames.push(it.name);
+        }
+      });
+      cart.push({
+        uid: Date.now() + Math.random(),
+        title: extraNames.length > 0 ? `${baseObj.name} + ${extraNames.join(', ')}` : baseObj.name,
+        base: baseObj.id,
+        extras: extrasArr,
+        price: Number(price.toFixed(2)),
+        cost: Number(cost.toFixed(3)),
+      });
+      selectedExtras.clear();
+      renderBuilder();
+      renderCart();
+      showToast('✓ Helado agregado al pedido');
+    }
+
+    function removeFromCart(uid) {
+      cart = cart.filter(i => i.uid !== uid);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
     function renderCart() {
-      const total = cart.reduce((acc, i) => acc + i.price, 0);
+      const container = document.getElementById('cart-items');
+      const total = cart.reduce((acc, item) => acc + item.price, 0);
+
       document.getElementById('cart-total-cop').textContent = `${formatCOP(total)} COP`;
       document.getElementById('floating-cart-count').textContent = cart.length;
       document.getElementById('floating-cart-total').textContent = `${formatCOP(total)} COP`;
-      document.getElementById('cart-items').innerHTML = cart.length
-        ? cart.map(item => `<div class="flex justify-between bg-cream rounded-xl p-2.5 text-xs"><span class="font-black">${item.title}</span><button onclick="removeFromCart(${item.uid})" class="text-red-600 font-black">✕</button></div>`).join('')
-        : '<div class="text-center text-xs text-navy/45 py-6">Sin productos</div>';
+
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-navy/45 py-6">Aún no has agregado helados al pedido.</div>`;
+        return;
+      }
+
+      container.innerHTML = cart.map(item => `
+        <div class="flex items-start justify-between gap-2 bg-cream rounded-xl p-2.5 border border-navy/10">
+          <div class="min-w-0">
+            <div class="text-xs font-black text-navy leading-snug">${item.title}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-black text-navy">${formatCOP(item.price)} COP</span>
+            <button onclick="removeFromCart(${item.uid})" class="text-red-500 hover:text-red-700 font-black text-xs px-1" title="Quitar">✕</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function registerSale() {
-      if (!cart.length) return showToast('Carrito vacío');
+      if (cart.length === 0) {
+        showToast('Agrega al menos un helado primero.');
+        return;
+      }
+
+      const mezcla = getItem('mezcla');
+      cart.forEach(item => {
+        const baseObj = getItem(item.base);
+        if (baseObj) baseObj.stockCurr = Math.max(0, baseObj.stockCurr - 1);
+        if (mezcla) {
+          const mlUsados = item.base === 'tina' ? 200 : (item.base === 'cono' ? 100 : 0);
+          mezcla.stockCurr = Math.max(0, mezcla.stockCurr - mlUsados);
+        }
+        item.extras.forEach(eid => {
+          const ex = getItem(eid);
+          if (ex) ex.stockCurr = Math.max(0, ex.stockCurr - (ex.portion || 1));
+        });
+      });
+
+      const saleTotal = Number(cart.reduce((acc, i) => acc + i.price, 0).toFixed(2));
+      const saleCost = Number(cart.reduce((acc, i) => acc + (i.cost || 0), 0).toFixed(2));
+      const saleProfit = Number((saleTotal - saleCost).toFixed(2));
+
+      state.sales.push({
+        id: Date.now(),
+        date: new Date().toISOString(),
+        items: cart.map(i => i.title),
+        total: saleTotal,
+        cost: saleCost,
+        profit: saleProfit,
+      });
+
+      cart = [];
+      saveState();
+      renderAll();
+      showToast(`✓ Venta registrada: ${formatCOP(saleTotal)} COP (Ganancia: ${formatCOP(saleProfit)} COP)`);
+    }
+
+    function sendWhatsAppOrder() {
+      if (cart.length === 0) {
+        showToast('El carrito está vacío.');
+        return;
+      }
       const total = cart.reduce((acc, i) => acc + i.price, 0);
-      state.sales.push({ id: Date.now(), date: new Date().toISOString(), total, cost: total / MARGIN_MULTIPLIER, profit: total - (total / MARGIN_MULTIPLIER) });
-      cart = []; saveState(); renderAll(); if (tvLiveActive) pushLiveToTv(); showToast('✓ Venta registrada');
+      const lines = cart.map((i, idx) => `${idx + 1}. ${i.title} — ${formatCOP(i.price)} COP`).join('\n');
+      const text = `🍦 *PEDIDO HARU CREAM*\n\n${lines}\n\n*Total:* ${formatCOP(total)} COP`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function getWeeklyReport() {
+      const report = { days: [], totals: { orders: 0, sales: 0, cost: 0, profit: 0 } };
+      const map = {};
+      const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const entry = {
+          key,
+          label: `${dayNames[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`,
+          orders: 0,
+          sales: 0,
+          cost: 0,
+          profit: 0,
+        };
+        map[key] = entry;
+        report.days.push(entry);
+      }
+
+      state.sales.forEach(s => {
+        const key = String(s.date || '').slice(0, 10);
+        if (map[key]) {
+          const saleVal = Number(s.total || 0);
+          const costVal = typeof s.cost === 'number' ? s.cost : Number((saleVal / MARGIN_MULTIPLIER).toFixed(2));
+          const profitVal = typeof s.profit === 'number' ? s.profit : Number((saleVal - costVal).toFixed(2));
+          map[key].orders += 1;
+          map[key].sales += saleVal;
+          map[key].cost += costVal;
+          map[key].profit += profitVal;
+          report.totals.orders += 1;
+          report.totals.sales += saleVal;
+          report.totals.cost += costVal;
+          report.totals.profit += profitVal;
+        }
+      });
+
+      return report;
+    }
+
+    function renderWeeklyReport() {
+      const report = getWeeklyReport();
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const today = report.days.find(d => d.key === todayKey) || { sales: 0, cost: 0, profit: 0 };
+
+      document.getElementById('daily-sales').textContent = `${formatCOP(today.sales)} COP`;
+      document.getElementById('daily-cost').textContent = `${formatCOP(today.cost)} COP`;
+      document.getElementById('daily-profit').textContent = `${formatCOP(today.profit)} COP`;
+
+      document.getElementById('weekly-report-body').innerHTML = report.days.map(d => `
+        <tr class="${d.key === todayKey ? 'bg-gold-light/40 font-bold' : ''}">
+          <td class="px-3 py-2 text-navy">${d.label}</td>
+          <td class="px-3 py-2">${d.orders}</td>
+          <td class="px-3 py-2">${formatCOP(d.sales)} COP</td>
+          <td class="px-3 py-2 text-slate-500">${formatCOP(d.cost)} COP</td>
+          <td class="px-3 py-2 font-black text-emerald-700">${formatCOP(d.profit)} COP</td>
+        </tr>
+      `).join('') + `
+        <tr class="bg-navy text-white font-black">
+          <td class="px-3 py-2.5">TOTAL 7 DÍAS</td>
+          <td class="px-3 py-2.5">${report.totals.orders}</td>
+          <td class="px-3 py-2.5">${formatCOP(report.totals.sales)} COP</td>
+          <td class="px-3 py-2.5">${formatCOP(report.totals.cost)} COP</td>
+          <td class="px-3 py-2.5 text-emerald-300">${formatCOP(report.totals.profit)} COP</td>
+        </tr>
+      `;
+    }
+
+    function sendWeeklyReportWhatsApp() {
+      const report = getWeeklyReport();
+      const lines = report.days.map(d => `${d.label}: ${d.orders} ped · Venta ${formatCOP(d.sales)} COP · Ganancia ${formatCOP(d.profit)} COP`).join('\n');
+      const text = `📊 *REPORTE SEMANAL HARU CREAM*\n\n${lines}\n\n*TOTALES*\nPedidos: ${report.totals.orders}\nVentas: ${formatCOP(report.totals.sales)} COP\nCostos: ${formatCOP(report.totals.cost)} COP\n*Ganancia Neta: ${formatCOP(report.totals.profit)} COP*`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function updateItemField(id, field, rawVal) {
+      const it = getItem(id);
+      if (!it) return;
+      const val = parseFloat(rawVal);
+      if (isNaN(val) || val < 0) return;
+
+      if (field === 'packCostCOP') {
+        it.packCost = Number((val / COP_RATE).toFixed(4));
+      } else if (field === 'priceCOP') {
+        it.price = Number((val / COP_RATE).toFixed(4));
+      } else {
+        it[field] = val;
+      }
+
+      if (field === 'packCost' || field === 'packCostCOP' || field === 'packSize' || field === 'portion') {
+        if (it.packSize > 0 && it.portion > 0) {
+          it.cost = Number(((it.packCost / it.packSize) * it.portion).toFixed(4));
+          it.price = Number((it.cost * MARGIN_MULTIPLIER).toFixed(2));
+        }
+      }
+
+      saveState();
+      renderAll();
     }
 
     function renderAdmin() {
@@ -426,20 +937,268 @@
       document.getElementById('stat-sales-cop').textContent = `${formatCOP(totalUsd)} COP`;
       document.getElementById('stat-sales-count').textContent = state.sales.length;
       document.getElementById('sheet-url-input').value = state.sheetUrl || DEFAULT_SHEET_URL;
-      document.getElementById('admin-table-body').innerHTML = state.items.map(it => {
+
+      let lowCount = 0;
+      const tbody = document.getElementById('admin-table-body');
+      tbody.innerHTML = state.items.map(it => {
         const pct = it.stockInit > 0 ? Math.round((it.stockCurr / it.stockInit) * 100) : 100;
-        return `<tr><td class="px-4 py-2 font-bold">${it.emoji} ${it.name}</td><td class="px-2 py-2">${formatCOP(it.packCost)} COP</td><td class="px-2 py-2">${it.portion} ${it.unit}</td><td class="px-2 py-2 font-black">${formatCOP(it.price)} COP</td><td class="px-2 py-2">${it.stockInit}</td><td class="px-2 py-2">${it.stockCurr}</td><td class="px-2 py-2">${pct}%</td><td class="px-3 py-2">${pct <= 20 ? 'Bajo' : 'OK'}</td></tr>`;
+        const isLow = pct <= 20;
+        if (isLow) lowCount++;
+        const unitCost = (it.packSize > 0 && it.packCost > 0) ? (it.packCost / it.packSize) : 0;
+        const stockCost = it.stockCurr * unitCost;
+        const stockSale = stockCost * MARGIN_MULTIPLIER;
+        const packCostCOP = Math.round((it.packCost ?? 0) * COP_RATE);
+        const priceCOP = Math.round((it.price ?? 0) * COP_RATE);
+        return `
+          <tr class="${isLow ? 'bg-red-50/70' : 'hover:bg-slate-50/60'}">
+            <td class="px-4 py-3 font-bold text-navy whitespace-nowrap">
+              <span class="mr-1.5">${it.emoji}</span>${it.name}
+              <div class="text-[10px] font-medium text-slate-400">${it.code || ''} · 1 ${it.unit}: ${formatCOP(unitCost)} COP · Porc: ${formatCOP(it.cost || 0)} COP</div>
+              <div class="text-[10px] font-semibold text-emerald-700">Stock: ${formatCOP(stockCost)} COP · Venta +150%: ${formatCOP(stockSale)} COP</div>
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                <input type="number" step="100" value="${packCostCOP}" onchange="updateItemField('${it.id}','packCostCOP',this.value)" class="w-24 px-1.5 py-1 border border-emerald-300 font-bold text-emerald-900 rounded-lg text-[11px]" title="Precio de compra del envase en COP" />
+                <span class="text-[10px] text-slate-400">COP /</span>
+                <input type="number" step="1" value="${it.packSize ?? 1}" onchange="updateItemField('${it.id}','packSize',this.value)" class="w-16 px-1.5 py-1 border rounded-lg text-[11px]" title="Tamaño del envase (${it.unit})" />
+                <span class="text-[10px] text-slate-400">${it.unit}</span>
+              </div>
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap">
+              <input type="number" step="1" value="${it.portion ?? 1}" onchange="updateItemField('${it.id}','portion',this.value)" class="w-14 px-1.5 py-1 border rounded-lg text-[11px]" />
+              <span class="text-[10px] text-slate-400">${it.unit}</span>
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap">
+              <input type="number" step="100" value="${priceCOP}" onchange="updateItemField('${it.id}','priceCOP',this.value)" class="w-24 px-1.5 py-1 border border-navy/25 font-black text-navy rounded-lg text-[11px]" />
+              <div class="text-[9px] font-bold text-gold mt-0.5">COP</div>
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap">
+              <input type="number" step="1" value="${it.stockInit}" onchange="updateItemField('${it.id}','stockInit',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px]" />
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap">
+              <input type="number" step="1" value="${it.stockCurr}" onchange="updateItemField('${it.id}','stockCurr',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
+            </td>
+            <td class="px-2 py-3 font-black ${isLow ? 'text-red-600' : 'text-emerald-700'}">${pct}%</td>
+            <td class="px-3 py-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isLow ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
+                ${isLow ? 'Bajo ≤20%' : 'Óptimo'}
+              </span>
+            </td>
+          </tr>
+        `;
       }).join('');
+
+      document.getElementById('stat-low-count').textContent = lowCount;
+      renderWeeklyReport();
     }
 
-    function renderAll() { renderMenu(); renderBuilder(); renderCart(); renderAdmin(); }
-    window.addEventListener('DOMContentLoaded', () => { loadLocalState(); renderAll(); });
+    function refillWeeklyStock() {
+      state.items.forEach(it => { it.stockCurr = it.stockInit; });
+      saveState();
+      renderAll();
+      showToast('↺ Stock semanal rellenado al 100%');
+    }
+
+    function resetDefaults() {
+      state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      saveState();
+      renderAll();
+      showToast('✓ Valores originales restaurados (incluye Crema de Pistacho)');
+    }
+
+    async function syncFromGoogleSheet() {
+      const urlInput = document.getElementById('sheet-url-input').value.trim();
+      if (!urlInput) return;
+      state.sheetUrl = urlInput;
+      const idMatch = urlInput.match(/\/d\/([a-zA-Z0-9-_]+)/);
+      if (!idMatch) {
+        showToast('Enlace de Google Sheets no válido.');
+        return;
+      }
+      const gidMatch = urlInput.match(/gid=(\d+)/);
+      const gid = gidMatch ? gidMatch[1] : '0';
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${idMatch[1]}/export?format=csv&gid=${gid}`;
+      try {
+        showToast('Sincronizando con Google Sheets...');
+        const res = await fetch(csvUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const csvText = await res.text();
+        const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
+        let updated = 0;
+
+        const parseCsvLine = (line) => {
+          const result = [];
+          let cur = '';
+          let inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') inQ = !inQ;
+            else if (ch === ',' && !inQ) { result.push(cur); cur = ''; }
+            else cur += ch;
+          }
+          result.push(cur);
+          return result;
+        };
+
+        const parseNum = (str) => {
+          if (!str) return NaN;
+          let clean = String(str).replace(/\$/g, '').replace(/\s/g, '');
+          if (clean.includes('.') && clean.includes(',')) {
+            clean = clean.replace(/\./g, '').replace(',', '.');
+          } else if (clean.includes(',')) {
+            clean = clean.replace(',', '.');
+          } else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) {
+            clean = clean.replace(/\./g, '');
+          }
+          return parseFloat(clean);
+        };
+
+        rows.forEach((row, rIdx) => {
+          if (rIdx === 0) return;
+          const cols = parseCsvLine(row);
+          if (cols.length < 7) return;
+          const code = (cols[0] || '').trim().toUpperCase();
+          const packSize = parseNum(cols[4]);
+          const packCost = parseNum(cols[5]);
+          const portionCost = parseNum(cols[6]);
+          const portion = parseNum(cols[7]);
+          const it = state.items.find(i => i.code && i.code.toUpperCase() === code);
+          if (it) {
+            if (!isNaN(packSize) && packSize > 0) it.packSize = packSize;
+            if (!isNaN(packCost) && packCost >= 0) it.packCost = packCost;
+            if (!isNaN(portion) && portion > 0) it.portion = portion;
+            if (!isNaN(portionCost) && portionCost >= 0) {
+              it.cost = Number(portionCost.toFixed(4));
+              it.price = Number((it.cost * MARGIN_MULTIPLIER).toFixed(2));
+            }
+            updated++;
+          }
+        });
+
+        saveState();
+        renderAll();
+        showToast(updated > 0 ? `Sincronizados ${updated} insumos (+150% ganancia) ✓` : 'Hoja leída sin cambios nuevos');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al sincronizar. Verifica que el Sheet sea público.');
+      }
+    }
+
+    function setVoiceUI(listening, message) {
+      isListening = listening;
+      const btn = document.getElementById('voice-btn');
+      const btnText = document.getElementById('voice-btn-text');
+      const status = document.getElementById('voice-status');
+      if (btn && btnText) {
+        if (listening) {
+          btn.className = 'px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-700 transition shadow-sm flex items-center gap-2 animate-pulse';
+          btnText.textContent = '⏹ Detener';
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-black hover:bg-navy-soft transition shadow-sm flex items-center gap-2';
+          btnText.textContent = '🎤 Hablar';
+        }
+      }
+      if (status && message) {
+        status.textContent = message;
+      }
+    }
+
+    function toggleVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        setVoiceUI(false, 'Tu navegador no soporta reconocimiento de voz.');
+        showToast('Usa Chrome o Safari para el registro por voz.');
+        return;
+      }
+      if (isListening && recognition) {
+        recognition.stop();
+        setVoiceUI(false, 'Escucha detenida.');
+        return;
+      }
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = 'es-CO';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onstart = () => setVoiceUI(true, '🎙 Escuchando... di tu orden.');
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          processVoiceCommand(transcript);
+        };
+        recognition.onerror = () => setVoiceUI(false, 'No se pudo escuchar. Intenta de nuevo.');
+        recognition.onend = () => setVoiceUI(false);
+        recognition.start();
+      } catch (err) {
+        console.error(err);
+        setVoiceUI(false, 'Error al iniciar el micrófono.');
+      }
+    }
+
+    function processVoiceCommand(rawText) {
+      const text = String(rawText || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const numMatch = text.replace(/\./g, '').match(/\d+(?:,\d+)?/);
+      if (!numMatch) {
+        setVoiceUI(false, `Escuché: "${rawText}", pero no detecté una cantidad.`);
+        return;
+      }
+      const qty = parseFloat(numMatch[0].replace(',', '.'));
+      const matched = state.items.find(it => {
+        const n = it.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return text.includes(it.id.toLowerCase()) || n.split(/\s+/).some(w => w.length > 3 && text.includes(w));
+      });
+      if (!matched) {
+        setVoiceUI(false, `Escuché: "${rawText}", pero no encontré ese insumo.`);
+        return;
+      }
+
+      if (text.includes('costo') || text.includes('precio') || text.includes('envase')) {
+        matched.packCost = Number((qty / COP_RATE).toFixed(4));
+        if (matched.packSize > 0 && matched.portion > 0) {
+          matched.cost = Number(((matched.packCost / matched.packSize) * matched.portion).toFixed(4));
+          matched.price = Number((matched.cost * MARGIN_MULTIPLIER).toFixed(2));
+        }
+        saveState();
+        renderAll();
+        const msg = `✓ Envase de ${matched.name} actualizado a ${Math.round(qty).toLocaleString('es-CO')} COP (+150% recalculado).`;
+        setVoiceUI(false, msg);
+        showToast(msg);
+      } else if (text.includes('inicial')) {
+        matched.stockInit = qty;
+        saveState();
+        renderAll();
+        const msg = `✓ Stock inicial de ${matched.name} actualizado a ${qty} ${matched.unit}.`;
+        setVoiceUI(false, msg);
+        showToast(msg);
+      } else {
+        const nextVal = matched.stockCurr + qty;
+        matched.stockCurr = nextVal;
+        if (nextVal > matched.stockInit) matched.stockInit = nextVal;
+        saveState();
+        renderAll();
+        const msg = `✓ Se agregaron ${qty} ${matched.unit} a ${matched.name} (Total: ${nextVal}).`;
+        setVoiceUI(false, msg);
+        showToast(msg);
+      }
+    }
+
+    function renderAll() {
+      renderMenu();
+      renderBuilder();
+      renderCart();
+      renderAdmin();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      renderAll();
+    });
   </script>
 
+  <!-- Conexión en tiempo real con Firebase Firestore -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, collection, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE",
@@ -456,23 +1215,71 @@
       const auth = getAuth(app);
       const db = getFirestore(app);
       const stateRef = doc(db, "haru_cream", "main_state");
-      const liveRef = doc(db, "haru_cream", "live_display");
+      const pendingCol = collection(db, "pedidos_pendientes");
 
-      window.saveCloudState = async (s) => {
-        if (!auth.currentUser) await signInAnonymously(auth);
-        await setDoc(stateRef, { items: s.items, sales: s.sales, sheetUrl: s.sheetUrl || "", updatedAt: new Date().toISOString() });
+      window.deleteCloudPendingOrder = async function(docId) {
+        try {
+          if (!auth.currentUser) await signInAnonymously(auth);
+          await deleteDoc(doc(db, "pedidos_pendientes", docId));
+        } catch (err) {
+          console.error("Error eliminando pedido pendiente:", err);
+        }
       };
 
-      window.sendLiveDisplayToCloud = async (payload) => {
-        if (!auth.currentUser) await signInAnonymously(auth);
-        await setDoc(liveRef, payload);
+      window.saveCloudState = async function(currentState) {
+        try {
+          if (!auth.currentUser) {
+            await signInAnonymously(auth);
+          }
+          await setDoc(stateRef, {
+            items: currentState.items,
+            sales: currentState.sales,
+            sheetUrl: currentState.sheetUrl || "",
+            updatedAt: new Date().toISOString()
+          });
+        } catch (err) {
+          console.error("Error guardando en Firestore:", err);
+        }
       };
 
       (async () => {
-        try { await signInAnonymously(auth); } catch (_) {}
-        onSnapshot(stateRef, (snap) => { if (snap.exists() && window.applyCloudState) window.applyCloudState(snap.data()); });
+        try {
+          await signInAnonymously(auth);
+        } catch (e) {
+          console.warn("Auth anónima no habilitada, intentando lectura directa:", e);
+        }
+
+        onSnapshot(
+          stateRef,
+          (snapshot) => {
+            if (snapshot.exists()) {
+              const data = snapshot.data();
+              if (typeof window.applyCloudState === "function") {
+                window.applyCloudState(data);
+              }
+            } else {
+              window.saveCloudState(state);
+            }
+          },
+          (error) => {
+            console.error("Error escuchando Firestore:", error);
+          }
+        );
+
+        onSnapshot(pendingCol, (snapshot) => {
+          const list = [];
+          snapshot.forEach((d) => {
+            list.push({ docId: d.id, ...d.data() });
+          });
+          list.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+          if (typeof window.applyPendingOrders === "function") {
+            window.applyPendingOrders(list);
+          }
+        });
       })();
-    } catch (err) { console.error("Error Firebase:", err); }
+    } catch (err) {
+      console.error("Error inicializando Firebase:", err);
+    }
   </script>
 </body>
 </html>
