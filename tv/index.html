@@ -26,6 +26,33 @@
         .slide.fit-cover { object-fit: cover; }
         .slide.active { opacity: 1; z-index: 2; }
 
+        #live-menu-overlay {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 100vw; height: 100vh;
+            transform-origin: center center;
+            background: linear-gradient(160deg, #0F2547 0%, #1E3A6D 100%);
+            color: #fff;
+            z-index: 40;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 5vh 6vw;
+            overflow: hidden;
+        }
+        #live-menu-overlay.active { display: flex; }
+        .lm-header { text-align: center; border-bottom: 2px solid rgba(200,150,62,0.5); padding-bottom: 2vh; }
+        .lm-badge { display: inline-block; background: #C8963E; color: #0F2547; font-weight: 900; padding: 6px 16px; border-radius: 999px; font-size: clamp(12px, 2vmin, 20px); letter-spacing: 0.08em; }
+        .lm-title { font-size: clamp(28px, 5vmin, 56px); font-weight: 900; margin-top: 1vh; }
+        .lm-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2.5vh; padding: 2vh 0; }
+        .lm-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; padding: 2.5vh 3vw; }
+        .lm-label { font-size: clamp(12px, 1.8vmin, 18px); text-transform: uppercase; letter-spacing: 0.1em; color: #F4E8CE; font-weight: 800; }
+        .lm-base { font-size: clamp(24px, 4.2vmin, 48px); font-weight: 900; margin-top: 0.5vh; }
+        .lm-extras { display: flex; flex-wrap: wrap; gap: 1.2vmin; margin-top: 1.5vh; }
+        .lm-chip { background: #fff; color: #0F2547; font-weight: 800; padding: 1vh 2vw; border-radius: 999px; font-size: clamp(16px, 2.5vmin, 28px); }
+        .lm-footer { border-top: 2px solid rgba(255,255,255,0.2); padding-top: 2vh; display: flex; justify-content: space-between; align-items: flex-end; }
+        .lm-total { font-size: clamp(32px, 6vmin, 68px); font-weight: 900; color: #F4E8CE; line-height: 1; }
+
         #setup-screen {
             position: fixed; inset: 0; background: #0c0e12;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -97,10 +124,33 @@
 
     <div id="debug-msg"></div>
     <div id="stage"></div>
+
+    <div id="live-menu-overlay">
+        <div class="lm-header">
+            <span class="lm-badge">🍦 ARMANDO TU HELADO</span>
+            <div class="lm-title">HARU CREAM</div>
+        </div>
+        <div class="lm-body">
+            <div class="lm-card">
+                <div class="lm-label">Base seleccionada</div>
+                <div class="lm-base" id="lm-base">Esperando selección...</div>
+            </div>
+            <div class="lm-card">
+                <div class="lm-label">Toppings, frutas y syrups</div>
+                <div class="lm-extras" id="lm-extras"></div>
+            </div>
+        </div>
+        <div class="lm-footer">
+            <div>
+                <div class="lm-label" id="lm-cart-info">Subtotal actual</div>
+            </div>
+            <div class="lm-total" id="lm-total">0 COP</div>
+        </div>
+    </div>
+
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
-        // === WORKER DE CLOUDFLARE ===
         const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev";
 
         const params = new URLSearchParams(window.location.search);
@@ -114,6 +164,7 @@
         const audioBtn = document.getElementById('audio-btn');
         const fsBtn = document.getElementById('fs-btn');
         const debugMsg = document.getElementById('debug-msg');
+        const liveOverlay = document.getElementById('live-menu-overlay');
 
         let lastSig = '';
         let playlist = [];
@@ -129,6 +180,7 @@
 
         let activeOverrideId = null;
         let overrideEndTimer = null;
+        let firestoreLiveActive = false;
 
         let audioUnlocked = false;
         let userMuted = false;
@@ -152,17 +204,13 @@
 
         function updateAudioButton() {
             if (!audioBtn) return;
-            if (!userMuted && audioUnlocked) {
-                audioBtn.textContent = '🔊 Audio ON';
-            } else {
-                audioBtn.textContent = '🔇 Audio';
-            }
+            audioBtn.textContent = (!userMuted && audioUnlocked) ? '🔊 Audio ON' : '🔇 Audio';
         }
 
         function updateHud() {
             const base = getEffectiveBaseRot();
             const fit = localFitOverride || screenConfig.fit || 'contain';
-            const mode = activeOverrideId ? ' • EN VIVO' : '';
+            const mode = firestoreLiveActive ? ' • MENÚ VIVO' : (activeOverrideId ? ' • EN VIVO' : '');
             const snd = (!userMuted && audioUnlocked) ? ' • SND' : '';
             hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${mode}${snd}`;
             updateAudioButton();
@@ -204,9 +252,7 @@
             bumpControls();
         }
 
-        function openSetup() {
-            setupScreen.classList.remove('hidden');
-        }
+        function openSetup() { setupScreen.classList.remove('hidden'); }
 
         function bumpControls() {
             controls.classList.remove('auto-hide');
@@ -239,7 +285,6 @@
         function applyTransform(el, itemRot) {
             const rot = normRot(getEffectiveBaseRot() + normRot(itemRot));
             const isVertical = (rot === 90 || rot === 270);
-
             el.style.width = isVertical ? '100vh' : '100vw';
             el.style.height = isVertical ? '100vw' : '100vh';
             el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
@@ -250,6 +295,7 @@
             elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
             const liveEl = document.getElementById('live-slide');
             if (liveEl) applyTransform(liveEl, Number(liveEl.dataset.rot || 0));
+            if (liveOverlay) applyTransform(liveOverlay, 0);
             updateHud();
         }
 
@@ -262,7 +308,7 @@
         }
 
         function forcePlay(videoEl, { preferSound = true, forceAttempt = false } = {}) {
-            if (!videoEl) return;
+            if (!videoEl || firestoreLiveActive) return;
             if (videoEl.readyState === 0) videoEl.load();
 
             const wantSound = preferSound && !userMuted && (audioUnlocked || forceAttempt);
@@ -278,7 +324,6 @@
                 }
                 updateHud();
             }).catch(() => {
-                // Respaldo: reproducir en silencio si el navegador bloquea audio sin gesto
                 videoEl.muted = true;
                 videoEl.defaultMuted = true;
                 videoEl.play().then(() => {
@@ -294,12 +339,8 @@
         }
 
         function toggleAudioManual() {
-            if (!audioUnlocked) {
-                audioUnlocked = true;
-                userMuted = false;
-            } else {
-                userMuted = !userMuted;
-            }
+            if (!audioUnlocked) { audioUnlocked = true; userMuted = false; }
+            else { userMuted = !userMuted; }
             soundBlockedNotified = false;
             const vid = getActiveVideo();
             if (vid) {
@@ -343,17 +384,13 @@
         async function pollLiveOverride() {
             if (!screenId || !LIVE_WORKER_URL.startsWith('http')) return;
             try {
-                const res = await fetch(`${LIVE_WORKER_URL}/live?tv=${encodeURIComponent(screenId)}&t=${Date.now()}`, {
-                    cache: 'no-store'
-                });
+                const res = await fetch(`${LIVE_WORKER_URL}/live?tv=${encodeURIComponent(screenId)}&t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const live = await res.json();
-
                 if (!live || !live.url || Date.now() >= live.expiresAt) {
                     if (activeOverrideId) clearLiveOverride(true);
                     return;
                 }
-
                 if (live.id !== activeOverrideId) {
                     activeOverrideId = live.id;
                     showLiveOverride(live);
@@ -378,22 +415,13 @@
             let el;
             if (live.type === 'video') {
                 el = document.createElement('video');
-                el.playsInline = true;
-                el.setAttribute('playsinline', '');
-                el.preload = 'auto';
-                el.src = src;
-                el.loop = true;
-                el.onerror = () => {
-                    showError(`Error en video EN VIVO: ${src}`);
-                    clearLiveOverride(true);
-                };
+                el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+                el.src = src; el.loop = true;
+                el.onerror = () => { showError(`Error en video EN VIVO: ${src}`); clearLiveOverride(true); };
             } else {
                 el = document.createElement('img');
                 el.src = src;
-                el.onerror = () => {
-                    showError(`Error en imagen EN VIVO: ${src}`);
-                    clearLiveOverride(true);
-                };
+                el.onerror = () => { showError(`Error en imagen EN VIVO: ${src}`); clearLiveOverride(true); };
             }
 
             const fit = localFitOverride || screenConfig.fit || 'contain';
@@ -403,9 +431,7 @@
             applyTransform(el, live.rotation || 0);
             stage.appendChild(el);
 
-            if (live.type === 'video') {
-                forcePlay(el, { preferSound: true, forceAttempt: true });
-            }
+            if (live.type === 'video') forcePlay(el, { preferSound: true, forceAttempt: true });
 
             const remainingMs = Math.max(1000, live.expiresAt - Date.now());
             overrideEndTimer = setTimeout(() => clearLiveOverride(true), remainingMs);
@@ -418,7 +444,7 @@
             const prev = document.getElementById('live-slide');
             if (prev) prev.remove();
             updateHud();
-            if (resumePlaylist) playItem(currentIndex);
+            if (resumePlaylist && !firestoreLiveActive) playItem(currentIndex);
         }
 
         async function fetchPlaylist() {
@@ -479,9 +505,7 @@
                 let el;
                 if (item.type === 'video') {
                     el = document.createElement('video');
-                    el.playsInline = true;
-                    el.setAttribute('playsinline', '');
-                    el.preload = 'auto';
+                    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
                     const s = document.createElement('source');
                     s.src = src; s.type = 'video/mp4';
                     el.appendChild(s);
@@ -500,15 +524,14 @@
 
             if (liveEl) {
                 stage.appendChild(liveEl);
-            } else {
+            } else if (!firestoreLiveActive) {
                 playItem(0);
             }
         }
 
         function playItem(index) {
             clearTimeout(timer);
-            if (activeOverrideId) return;
-            if (!elements.length) return;
+            if (activeOverrideId || firestoreLiveActive || !elements.length) return;
             currentIndex = index % elements.length;
 
             elements.forEach((el, i) => {
@@ -533,14 +556,51 @@
             }
         }
 
+        window.setFirestoreLiveState = function(data) {
+            const isActive = Boolean(data && data.active === true);
+            firestoreLiveActive = isActive;
+
+            if (isActive) {
+                clearTimeout(timer);
+                elements.forEach(el => { if (el.tagName === 'VIDEO') el.pause(); });
+                applyTransform(liveOverlay, 0);
+                liveOverlay.classList.add('active');
+
+                const lmBase = document.getElementById('lm-base');
+                const lmExtras = document.getElementById('lm-extras');
+                const lmTotal = document.getElementById('lm-total');
+                const lmCartInfo = document.getElementById('lm-cart-info');
+
+                lmBase.textContent = data.base
+                    ? `${data.base.emoji} ${data.base.name} (${data.base.ml} ml)`
+                    : 'Elige una base...';
+
+                lmExtras.innerHTML = (data.extras && data.extras.length > 0)
+                    ? data.extras.map(e => `<span class="lm-chip">${e.emoji} ${e.name}</span>`).join('')
+                    : '<span style="opacity:0.65;font-size:clamp(14px,2vmin,22px);">Sin extras aún</span>';
+
+                if (data.cart && data.cart.length > 0) {
+                    lmCartInfo.textContent = `${data.cart.length} helado(s) en pedido · Total`;
+                    lmTotal.textContent = `${data.cartTotalCOP} COP`;
+                } else {
+                    lmCartInfo.textContent = 'Subtotal actual';
+                    lmTotal.textContent = `${data.subtotalCOP || '0'} COP`;
+                }
+            } else {
+                liveOverlay.classList.remove('active');
+                if (!activeOverrideId && elements.length > 0) {
+                    playItem(currentIndex);
+                }
+            }
+            updateHud();
+        };
+
         function unlock() {
             audioUnlocked = true;
             soundBlockedNotified = false;
             const vid = getActiveVideo();
-            if (vid) {
-                if (vid.paused || vid.muted !== userMuted) {
-                    forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
-                }
+            if (vid && !firestoreLiveActive && (vid.paused || vid.muted !== userMuted)) {
+                forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
             }
             updateHud();
             bumpControls();
@@ -559,5 +619,41 @@
         setTimeout(() => fsBtn.classList.add('hidden'), 7000);
         bumpControls();
     </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE",
+          authDomain: "haru-cream.firebaseapp.com",
+          projectId: "haru-cream",
+          storageBucket: "haru-cream.firebasestorage.app",
+          messagingSenderId: "203321362610",
+          appId: "1:203321362610:web:e01b151964bfaf2943a1ab",
+          measurementId: "G-NCGKTHNFD1"
+        };
+
+        try {
+          const app = initializeApp(firebaseConfig);
+          const auth = getAuth(app);
+          const db = getFirestore(app);
+          const liveRef = doc(db, "haru_cream", "live_display");
+
+          (async () => {
+            try { await signInAnonymously(auth); } catch (_) {}
+            onSnapshot(liveRef, (snap) => {
+              const data = snap.exists() ? snap.data() : { active: false };
+              if (typeof window.setFirestoreLiveState === "function") {
+                window.setFirestoreLiveState(data);
+              }
+            });
+          })();
+        } catch (err) {
+          console.error("Error Firebase en TV:", err);
+        }
+    </script>
 </body>
 </html>
+
