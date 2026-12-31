@@ -293,8 +293,18 @@
       <!-- Tabla editable de insumos -->
       <div class="bg-white rounded-2xl shadow-sm border border-navy/10 overflow-hidden">
         <div class="px-4 py-3 border-b border-navy/10 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-black text-navy">Inventario y Precios Editables</h2>
-          <span class="text-[11px] font-semibold text-red-600">Alerta automática en rojo cuando Stock Actual ≤ 20%</span>
+          <div>
+            <h2 class="text-sm font-black text-navy">Inventario y Precios Editables</h2>
+            <p class="text-[11px] text-navy/60">En la noche escribe lo que queda en <strong>Conteo Cierre</strong> para detectar consumo sin pagar (dueños / merma).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="cierre-total-merma" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-black">
+              Faltante cierre: 0 COP
+            </span>
+            <button onclick="applyClosingCount()" class="px-3 py-1.5 rounded-lg bg-navy text-white text-[11px] font-black hover:bg-navy-soft transition">
+              ✓ Aplicar Cierre
+            </button>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
@@ -306,6 +316,8 @@
                 <th class="px-2 py-3">Precio COP</th>
                 <th class="px-2 py-3">Stock Inicial</th>
                 <th class="px-2 py-3">Stock Actual</th>
+                <th class="px-2 py-3 text-amber-800 bg-amber-50/70">Conteo Cierre</th>
+                <th class="px-2 py-3 text-amber-800 bg-amber-50/70">Sin Pagar</th>
                 <th class="px-2 py-3">% Disp.</th>
                 <th class="px-3 py-3">Estado</th>
               </tr>
@@ -381,6 +393,7 @@
     let state = {
       items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
       sales: [],
+      shrinkageLog: [],
       sheetUrl: DEFAULT_SHEET_URL,
     };
 
@@ -520,6 +533,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           items: state.items,
           sales: state.sales,
+          shrinkageLog: state.shrinkageLog || [],
           sheetUrl: state.sheetUrl,
         }));
       } catch (err) {
@@ -935,6 +949,12 @@
     function updateItemField(id, field, rawVal) {
       const it = getItem(id);
       if (!it) return;
+      if (field === 'closingCount' && String(rawVal).trim() === '') {
+        delete it.closingCount;
+        saveState();
+        renderAll();
+        return;
+      }
       const val = parseFloat(rawVal);
       if (isNaN(val) || val < 0) return;
 
@@ -957,6 +977,47 @@
       renderAll();
     }
 
+    /**
+     * Aplica el conteo físico de la noche: registra los faltantes (consumo sin pagar / merma)
+     * y actualiza el stock actual al valor real contado.
+     */
+    function applyClosingCount() {
+      const counted = state.items.filter(it => typeof it.closingCount === 'number' && !isNaN(it.closingCount));
+      if (counted.length === 0) {
+        showToast('Escribe primero al menos un número en la casilla "Conteo Cierre".');
+        return;
+      }
+
+      if (!Array.isArray(state.shrinkageLog)) state.shrinkageLog = [];
+      let totalDiffUsd = 0;
+      let adjustedCount = 0;
+
+      counted.forEach(it => {
+        const diff = Number((it.stockCurr - it.closingCount).toFixed(2));
+        const unitCost = (it.packSize > 0 && it.packCost > 0) ? (it.packCost / it.packSize) : 0;
+        if (diff > 0) {
+          const diffCostUsd = Number((diff * unitCost).toFixed(4));
+          totalDiffUsd += diffCostUsd;
+          state.shrinkageLog.push({
+            id: Date.now() + Math.random(),
+            date: new Date().toISOString(),
+            itemId: it.id,
+            name: it.name,
+            qty: diff,
+            unit: it.unit,
+            costUsd: diffCostUsd,
+          });
+        }
+        it.stockCurr = Math.max(0, it.closingCount);
+        delete it.closingCount;
+        adjustedCount++;
+      });
+
+      saveState();
+      renderAll();
+      showToast(`✓ Cierre aplicado (${adjustedCount} insumos). Sin pagar hoy: ${formatCOP(totalDiffUsd)} COP`);
+    }
+
     function renderAdmin() {
       const totalUsd = state.sales.reduce((acc, s) => acc + s.total, 0);
       document.getElementById('stat-sales-cop').textContent = `${formatCOP(totalUsd)} COP`;
@@ -964,6 +1025,7 @@
       document.getElementById('sheet-url-input').value = state.sheetUrl || DEFAULT_SHEET_URL;
 
       let lowCount = 0;
+      let totalMissingUsd = 0;
       const tbody = document.getElementById('admin-table-body');
       tbody.innerHTML = state.items.map(it => {
         const pct = it.stockInit > 0 ? Math.round((it.stockCurr / it.stockInit) * 100) : 100;
@@ -974,6 +1036,12 @@
         const stockSale = stockCost * MARGIN_MULTIPLIER;
         const packCostCOP = Math.round((it.packCost ?? 0) * COP_RATE);
         const priceCOP = Math.round((it.price ?? 0) * COP_RATE);
+
+        const hasClosing = typeof it.closingCount === 'number' && !isNaN(it.closingCount);
+        const diff = hasClosing ? Number((it.stockCurr - it.closingCount).toFixed(1)) : 0;
+        const diffCostUsd = diff > 0 ? diff * unitCost : 0;
+        totalMissingUsd += diffCostUsd;
+
         return `
           <tr class="${isLow ? 'bg-red-50/70' : 'hover:bg-slate-50/60'}">
             <td class="px-4 py-3 font-bold text-navy whitespace-nowrap">
@@ -1003,6 +1071,12 @@
             <td class="px-2 py-3 whitespace-nowrap">
               <input type="number" step="any" value="${it.stockCurr}" onchange="updateItemField('${it.id}','stockCurr',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
             </td>
+            <td class="px-2 py-3 whitespace-nowrap bg-amber-50/40">
+              <input type="number" step="any" value="${hasClosing ? it.closingCount : ''}" placeholder="Real..." onchange="updateItemField('${it.id}','closingCount',this.value)" class="w-20 px-1.5 py-1 border border-amber-400 rounded-lg text-[11px] font-bold text-amber-900 bg-white" title="Cantidad real que queda al cerrar caja" />
+            </td>
+            <td class="px-2 py-3 whitespace-nowrap bg-amber-50/40 text-[11px] font-black ${diff > 0 ? 'text-red-600' : 'text-slate-400'}">
+              ${hasClosing ? (diff > 0 ? `-${diff} ${it.unit}<div class="text-[9px]">${formatCOP(diffCostUsd)} COP</div>` : (diff === 0 ? 'Exacto' : `+${Math.abs(diff)} ${it.unit}`)) : '—'}
+            </td>
             <td class="px-2 py-3 font-black ${isLow ? 'text-red-600' : 'text-emerald-700'}">${pct}%</td>
             <td class="px-3 py-3 whitespace-nowrap">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${isLow ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
@@ -1012,6 +1086,11 @@
           </tr>
         `;
       }).join('');
+
+      const cierreBadge = document.getElementById('cierre-total-merma');
+      if (cierreBadge) {
+        cierreBadge.textContent = `Faltante cierre: ${formatCOP(totalMissingUsd)} COP`;
+      }
 
       document.getElementById('stat-low-count').textContent = lowCount;
       renderWeeklyReport();
