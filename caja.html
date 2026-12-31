@@ -271,6 +271,9 @@
             <p class="text-[11px] text-navy/60">Lee Col E (Presentación), Col F (Precio Compra), Col G (Costo Porción) y Col H (Porción) · Calcula precio al público con <strong>× 2.5 (+150%)</strong>.</p>
           </div>
           <div class="flex items-center gap-2">
+            <button onclick="deductAllSalesFromStock()" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold hover:bg-amber-200 transition" title="Descuenta del stock actual los insumos de las ventas registradas en el control">
+              ↓ Descontar Ventas del Stock
+            </button>
             <button onclick="refillWeeklyStock()" class="px-3 py-1.5 rounded-lg bg-gold-light text-navy text-[11px] font-bold hover:opacity-90 transition">
               ↺ Rellenar Stock Semanal
             </button>
@@ -472,9 +475,11 @@
         id: Date.now(),
         date: new Date().toISOString(),
         items: (order.items || []).map(i => i.title),
+        rawItems: (order.items || []).map(i => ({ base: i.base, extras: Array.isArray(i.extras) ? [...i.extras] : [] })),
         total: Number(order.total || 0),
         cost: Number(order.cost || 0),
         profit: Number(order.profit || 0),
+        stockDeducted: true,
       });
 
       saveState();
@@ -554,6 +559,7 @@
           state.sheetUrl = parsed.sheetUrl;
         }
         ensurePistachoFirst();
+        deductAllSalesFromStock(true);
       } catch (err) {
         console.error('Error cargando de localStorage:', err);
       }
@@ -570,6 +576,7 @@
         state.sheetUrl = data.sheetUrl;
       }
       ensurePistachoFirst();
+      deductAllSalesFromStock(true);
       renderAll();
     };
 
@@ -825,9 +832,11 @@
         id: Date.now(),
         date: new Date().toISOString(),
         items: cart.map(i => i.title),
+        rawItems: cart.map(i => ({ base: i.base, extras: Array.isArray(i.extras) ? [...i.extras] : [] })),
         total: saleTotal,
         cost: saleCost,
         profit: saleProfit,
+        stockDeducted: true,
       });
 
       cart = [];
@@ -974,25 +983,25 @@
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
               <div class="flex items-center gap-1">
-                <input type="number" step="any" min="0" value="${packCostCOP}" onblur="updateItemField('${it.id}','packCostCOP',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-24 px-1.5 py-1 border border-emerald-300 font-bold text-emerald-900 rounded-lg text-[11px]" title="Precio de compra del envase en COP" />
+                <input type="number" step="any" value="${packCostCOP}" onchange="updateItemField('${it.id}','packCostCOP',this.value)" class="w-24 px-1.5 py-1 border border-emerald-300 font-bold text-emerald-900 rounded-lg text-[11px]" title="Precio de compra del envase en COP" />
                 <span class="text-[10px] text-slate-400">COP /</span>
-                <input type="number" step="any" min="0" value="${it.packSize ?? 1}" onblur="updateItemField('${it.id}','packSize',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-16 px-1.5 py-1 border rounded-lg text-[11px]" title="Tamaño del envase (${it.unit})" />
+                <input type="number" step="any" value="${it.packSize ?? 1}" onchange="updateItemField('${it.id}','packSize',this.value)" class="w-16 px-1.5 py-1 border rounded-lg text-[11px]" title="Tamaño del envase (${it.unit})" />
                 <span class="text-[10px] text-slate-400">${it.unit}</span>
               </div>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="any" min="0" value="${it.portion ?? 1}" onblur="updateItemField('${it.id}','portion',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-14 px-1.5 py-1 border rounded-lg text-[11px]" />
+              <input type="number" step="any" value="${it.portion ?? 1}" onchange="updateItemField('${it.id}','portion',this.value)" class="w-14 px-1.5 py-1 border rounded-lg text-[11px]" />
               <span class="text-[10px] text-slate-400">${it.unit}</span>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="any" min="0" value="${priceCOP}" onblur="updateItemField('${it.id}','priceCOP',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-24 px-1.5 py-1 border border-navy/25 font-black text-navy rounded-lg text-[11px]" />
+              <input type="number" step="any" value="${priceCOP}" onchange="updateItemField('${it.id}','priceCOP',this.value)" class="w-24 px-1.5 py-1 border border-navy/25 font-black text-navy rounded-lg text-[11px]" />
               <div class="text-[9px] font-bold text-gold mt-0.5">COP</div>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="any" min="0" value="${it.stockInit}" onblur="updateItemField('${it.id}','stockInit',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-20 px-1.5 py-1 border rounded-lg text-[11px]" />
+              <input type="number" step="any" value="${it.stockInit}" onchange="updateItemField('${it.id}','stockInit',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px]" />
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="any" min="0" value="${it.stockCurr}" onblur="updateItemField('${it.id}','stockCurr',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
+              <input type="number" step="any" value="${it.stockCurr}" onchange="updateItemField('${it.id}','stockCurr',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
             </td>
             <td class="px-2 py-3 font-black ${isLow ? 'text-red-600' : 'text-emerald-700'}">${pct}%</td>
             <td class="px-3 py-3 whitespace-nowrap">
@@ -1006,6 +1015,78 @@
 
       document.getElementById('stat-low-count').textContent = lowCount;
       renderWeeklyReport();
+    }
+
+    /**
+     * Descuenta del stock actual los insumos de todas las ventas registradas
+     * en el control que aún no habían sido descontadas.
+     */
+    function deductAllSalesFromStock(silent = false) {
+      const pending = state.sales.filter(s => !s.stockDeducted);
+      if (pending.length === 0) {
+        if (!silent) {
+          showToast('✓ Todas las ventas del control ya están descontadas del stock.');
+        }
+        return;
+      }
+
+      const mezcla = getItem('mezcla');
+      let count = 0;
+
+      pending.forEach(s => {
+        if (Array.isArray(s.rawItems) && s.rawItems.length > 0) {
+          s.rawItems.forEach(ri => {
+            const baseObj = getItem(ri.base);
+            if (baseObj) baseObj.stockCurr = Math.max(0, baseObj.stockCurr - 1);
+            if (mezcla) {
+              const mlUsados = ri.base === 'tina' ? 200 : (ri.base === 'cono' ? 100 : 0);
+              mezcla.stockCurr = Math.max(0, mezcla.stockCurr - mlUsados);
+            }
+            (ri.extras || []).forEach(eid => {
+              const ex = getItem(eid);
+              if (ex) ex.stockCurr = Math.max(0, ex.stockCurr - (ex.portion || 1));
+            });
+          });
+        } else if (Array.isArray(s.items)) {
+          // Para ventas antiguas sin rawItems, deduce base y extras desde el título
+          s.items.forEach(title => {
+            const t = String(title || '').toLowerCase();
+            const combo = HOUSE_COMBOS.find(c => t.includes(c.name.toLowerCase()));
+            if (combo) {
+              const baseObj = getItem(combo.base);
+              if (baseObj) baseObj.stockCurr = Math.max(0, baseObj.stockCurr - 1);
+              if (mezcla) {
+                const mlUsados = combo.base === 'tina' ? 200 : (combo.base === 'cono' ? 100 : 0);
+                mezcla.stockCurr = Math.max(0, mezcla.stockCurr - mlUsados);
+              }
+              combo.extras.forEach(eid => {
+                const ex = getItem(eid);
+                if (ex) ex.stockCurr = Math.max(0, ex.stockCurr - (ex.portion || 1));
+              });
+            } else {
+              const baseId = t.includes('cono') ? 'cono' : 'tina';
+              const baseObj = getItem(baseId);
+              if (baseObj) baseObj.stockCurr = Math.max(0, baseObj.stockCurr - 1);
+              if (mezcla) {
+                mezcla.stockCurr = Math.max(0, mezcla.stockCurr - (baseId === 'cono' ? 100 : 200));
+              }
+              state.items.forEach(it => {
+                if (it.cat !== 'base' && it.cat !== 'insumo') {
+                  if (t.includes(it.name.toLowerCase())) {
+                    it.stockCurr = Math.max(0, it.stockCurr - (it.portion || 1));
+                  }
+                }
+              });
+            }
+          });
+        }
+        s.stockDeducted = true;
+        count++;
+      });
+
+      saveState();
+      renderAll();
+      showToast(`↓ Stock actualizado: se descontaron los insumos de ${count} venta(s).`);
     }
 
     function refillWeeklyStock() {
@@ -1101,67 +1182,6 @@
     }
 
     function setVoiceUI(listening, message) {
-      isListening = listening;
-      const btn = document.getElementById('voice-btn');
-      const btnText = document.getElementById('voice-btn-text');
-      const status = document.getElementById('voice-status');
-      if (btn && btnText) {
-        if (listening) {
-          btn.className = 'px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-700 transition shadow-sm flex items-center gap-2 animate-pulse';
-          btnText.textContent = '⏹ Detener';
-        } else {
-          btn.className = 'px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-black hover:bg-navy-soft transition shadow-sm flex items-center gap-2';
-          btnText.textContent = '🎤 Hablar';
-        }
-      }
-      if (status && message) {
-        status.textContent = message;
-      }
-    }
-
-    function toggleVoiceInput() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        setVoiceUI(false, 'Tu navegador no soporta reconocimiento de voz.');
-        showToast('Usa Chrome o Safari para el registro por voz.');
-        return;
-      }
-      if (isListening && recognition) {
-        recognition.stop();
-        setVoiceUI(false, 'Escucha detenida.');
-        return;
-      }
-      try {
-        recognition = new SpeechRec();
-        recognition.lang = 'es-CO';
-        recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
-        recognition.onstart = () => setVoiceUI(true, '🎙 Escuchando... di tu orden.');
-        recognition.onresult = (event) => {
-          const transcript = event.results[0][0].transcript;
-          processVoiceCommand(transcript);
-        };
-        recognition.onerror = () => setVoiceUI(false, 'No se pudo escuchar. Intenta de nuevo.');
-        recognition.onend = () => setVoiceUI(false);
-        recognition.start();
-      } catch (err) {
-        console.error(err);
-        setVoiceUI(false, 'Error al iniciar el micrófono.');
-      }
-    }
-
-    function processVoiceCommand(rawText) {
-      const text = String(rawText || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const numMatch = text.replace(/\./g, '').match(/\d+(?:,\d+)?/);
-      if (!numMatch) {
-        setVoiceUI(false, `Escuché: "${rawText}", pero no detecté una cantidad.`);
-        return;
-      }
-      const qty = parseFloat(numMatch[0].replace(',', '.'));
-      const matched = state.items.find(it => {
-        const n = it.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        return text.includes(it.id.toLowerCase()) || n.split(/\s+/).some(w => w.length > 3 && text.includes(w));
-      });
       if (!matched) {
         setVoiceUI(false, `Escuché: "${rawText}", pero no encontré ese insumo.`);
         return;
