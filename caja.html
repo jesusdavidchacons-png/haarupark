@@ -974,25 +974,25 @@
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
               <div class="flex items-center gap-1">
-                <input type="number" step="100" value="${packCostCOP}" onchange="updateItemField('${it.id}','packCostCOP',this.value)" class="w-24 px-1.5 py-1 border border-emerald-300 font-bold text-emerald-900 rounded-lg text-[11px]" title="Precio de compra del envase en COP" />
+                <input type="number" step="any" min="0" value="${packCostCOP}" onblur="updateItemField('${it.id}','packCostCOP',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-24 px-1.5 py-1 border border-emerald-300 font-bold text-emerald-900 rounded-lg text-[11px]" title="Precio de compra del envase en COP" />
                 <span class="text-[10px] text-slate-400">COP /</span>
-                <input type="number" step="1" value="${it.packSize ?? 1}" onchange="updateItemField('${it.id}','packSize',this.value)" class="w-16 px-1.5 py-1 border rounded-lg text-[11px]" title="Tamaño del envase (${it.unit})" />
+                <input type="number" step="any" min="0" value="${it.packSize ?? 1}" onblur="updateItemField('${it.id}','packSize',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-16 px-1.5 py-1 border rounded-lg text-[11px]" title="Tamaño del envase (${it.unit})" />
                 <span class="text-[10px] text-slate-400">${it.unit}</span>
               </div>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="1" value="${it.portion ?? 1}" onchange="updateItemField('${it.id}','portion',this.value)" class="w-14 px-1.5 py-1 border rounded-lg text-[11px]" />
+              <input type="number" step="any" min="0" value="${it.portion ?? 1}" onblur="updateItemField('${it.id}','portion',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-14 px-1.5 py-1 border rounded-lg text-[11px]" />
               <span class="text-[10px] text-slate-400">${it.unit}</span>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="100" value="${priceCOP}" onchange="updateItemField('${it.id}','priceCOP',this.value)" class="w-24 px-1.5 py-1 border border-navy/25 font-black text-navy rounded-lg text-[11px]" />
+              <input type="number" step="any" min="0" value="${priceCOP}" onblur="updateItemField('${it.id}','priceCOP',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-24 px-1.5 py-1 border border-navy/25 font-black text-navy rounded-lg text-[11px]" />
               <div class="text-[9px] font-bold text-gold mt-0.5">COP</div>
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="1" value="${it.stockInit}" onchange="updateItemField('${it.id}','stockInit',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px]" />
+              <input type="number" step="any" min="0" value="${it.stockInit}" onblur="updateItemField('${it.id}','stockInit',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-20 px-1.5 py-1 border rounded-lg text-[11px]" />
             </td>
             <td class="px-2 py-3 whitespace-nowrap">
-              <input type="number" step="1" value="${it.stockCurr}" onchange="updateItemField('${it.id}','stockCurr',this.value)" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
+              <input type="number" step="any" min="0" value="${it.stockCurr}" onblur="updateItemField('${it.id}','stockCurr',this.value)" onkeydown="if(event.key==='Enter'){this.blur()}" class="w-20 px-1.5 py-1 border rounded-lg text-[11px] font-bold ${isLow ? 'border-red-400 text-red-700 bg-white' : ''}" />
             </td>
             <td class="px-2 py-3 font-black ${isLow ? 'text-red-600' : 'text-emerald-700'}">${pct}%</td>
             <td class="px-3 py-3 whitespace-nowrap">
