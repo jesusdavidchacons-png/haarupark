@@ -9,17 +9,10 @@
         html, body { width: 100%; height: 100%; background: #000; color: #fff; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body.kiosk { cursor: none; }
         #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
-        .slide { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh; opacity: 0; transition: opacity 0.6s ease; z-index: 1; transform-origin: center center; will-change: transform, opacity; }
+        .slide { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh; opacity: 0; transition: opacity 0.4s ease; z-index: 1; transform-origin: center center; will-change: transform, opacity; }
         .slide.fit-contain { object-fit: contain; }
         .slide.fit-cover { object-fit: cover; }
         .slide.active { opacity: 1; z-index: 2; }
-
-        #live-menu-overlay {
-            position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh;
-            transform-origin: center center; background: #F4EFE6; color: #0F2547;
-            z-index: 40; display: none; flex-direction: column; gap: 16px; padding: 24px; overflow: hidden;
-        }
-        #live-menu-overlay.active { display: flex; }
 
         #setup-screen { position: fixed; inset: 0; background: #0c0e12; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 500; }
         #setup-screen.hidden { display: none; }
@@ -57,25 +50,14 @@
 
     <div id="debug-msg"></div>
     <div id="stage"></div>
-
-    <div id="live-menu-overlay">
-        <div style="display:flex;justify-content:space-between;align-items:center;background:#0F2547;color:#fff;padding:14px 20px;border-radius:16px;">
-            <div style="font-weight:900;font-size:clamp(18px,3vw,30px);">🍦 HARU CREAM · EN VIVO</div>
-            <div id="lm-tab-badge" style="background:#C8963E;color:#0F2547;font-weight:900;padding:6px 14px;border-radius:999px;font-size:14px;">MENÚ</div>
-        </div>
-        <div id="lm-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;overflow:auto;flex:1;"></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;background:#0F2547;color:#fff;padding:16px 22px;border-radius:16px;">
-            <div id="lm-cart-info" style="font-weight:700;opacity:.85;">0 helados en pedido</div>
-            <div id="lm-total" style="font-weight:900;color:#F4E8CE;font-size:clamp(24px,4.5vw,44px);">0 COP</div>
-        </div>
-    </div>
-
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
+        const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev";
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
         const urlRot = params.get('rot');
+
         const stage = document.getElementById('stage');
         const setupScreen = document.getElementById('setup-screen');
         const controls = document.getElementById('controls');
@@ -83,11 +65,11 @@
         const audioBtn = document.getElementById('audio-btn');
         const fsBtn = document.getElementById('fs-btn');
         const debugMsg = document.getElementById('debug-msg');
-        const liveOverlay = document.getElementById('live-menu-overlay');
 
         let lastSig = '', playlist = [], elements = [], currentIndex = 0, timer = null, hideControlsTimer = null;
         let screenConfig = { rotation: 0, fit: 'contain' }, localFitOverride = null;
-        let playlistInterval = null, firestoreLiveActive = false, audioUnlocked = false, userMuted = false;
+        let playlistInterval = null, audioUnlocked = false, userMuted = false;
+        let activeCaptureId = null, captureEndTimer = null, currentCaptureData = null;
 
         function normRot(deg) { const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360; return [0, 90, 180, 270].includes(r) ? r : 0; }
         function getEffectiveBaseRot() {
@@ -98,7 +80,7 @@
         function updateHud() {
             const base = getEffectiveBaseRot();
             const fit = localFitOverride || screenConfig.fit || 'contain';
-            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${firestoreLiveActive ? ' • MENÚ VIVO' : ''}`;
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${activeCaptureId ? ' • 1:1' : ''}`;
             audioBtn.textContent = (!userMuted && audioUnlocked) ? '🔊 Audio ON' : '🔇 Audio';
         }
         function stepRot(delta) { localStorage.setItem(`haru_rot_${screenId || 'default'}`, String(normRot(getEffectiveBaseRot() + delta))); refreshTransforms(); bumpControls(); }
@@ -108,11 +90,31 @@
         function bumpControls() { controls.classList.remove('auto-hide'); document.body.classList.remove('kiosk'); clearTimeout(hideControlsTimer); hideControlsTimer = setTimeout(() => { controls.classList.add('auto-hide'); document.body.classList.add('kiosk'); }, 6000); }
         function resolveUrl(raw) { if (!raw) return ''; const t = String(raw).trim(); return (/^(https?:\/\/|data:)/i.test(t) || t.startsWith('/') || t.startsWith('../')) ? t : `../${t.replace(/^\.\//, '')}`; }
         function applyTransform(el, itemRot) { const rot = normRot(getEffectiveBaseRot() + normRot(itemRot)); const isV = rot === 90 || rot === 270; el.style.width = isV ? '100vh' : '100vw'; el.style.height = isV ? '100vw' : '100vh'; el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`; updateHud(); }
-        function refreshTransforms() { elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation)); applyTransform(liveOverlay, 0); }
+
+        function applyCaptureAspectTransform(el, live) {
+            const rot = normRot(getEffectiveBaseRot() + normRot(live?.rotation || 0));
+            const isV = rot === 90 || rot === 270;
+            const boxW = isV ? window.innerHeight : window.innerWidth;
+            const boxH = isV ? window.innerWidth : window.innerHeight;
+            const ratio = Number(live?.aspectRatio) || (boxW / Math.max(1, boxH));
+            let drawW = boxW, drawH = Math.round(boxW / ratio);
+            if (drawH > boxH) { drawH = boxH; drawW = Math.round(boxH * ratio); }
+            el.style.width = `${drawW}px`;
+            el.style.height = `${drawH}px`;
+            el.style.objectFit = 'contain';
+            el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+        }
+
+        function refreshTransforms() {
+            elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
+            const capEl = document.getElementById('live-capture-slide');
+            if (capEl && currentCaptureData) applyCaptureAspectTransform(capEl, currentCaptureData);
+        }
+
         function bindScreen(id) { screenId = id; localStorage.setItem('haru_screen_id', id); setupScreen.classList.add('hidden'); lastSig = ''; startPlayer(); }
         if (!screenId) setupScreen.classList.remove('hidden'); else startPlayer();
 
-        function startPlayer() { clearInterval(playlistInterval); fetchPlaylist(); playlistInterval = setInterval(fetchPlaylist, 15000); if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {}); }
+        function startPlayer() { clearInterval(playlistInterval); fetchPlaylist(); playlistInterval = setInterval(fetchPlaylist, 15000); pollLiveCapture(); setInterval(pollLiveCapture, 2000); if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {}); }
 
         async function fetchPlaylist() {
             if (!screenId) return;
@@ -137,11 +139,11 @@
                 applyTransform(el, item.rotation);
                 stage.appendChild(el); elements.push(el);
             });
-            if (!firestoreLiveActive) playItem(0);
+            if (!activeCaptureId) playItem(0);
         }
 
         function playItem(index) {
-            clearTimeout(timer); if (firestoreLiveActive || !elements.length) return;
+            clearTimeout(timer); if (activeCaptureId || !elements.length) return;
             currentIndex = index % elements.length;
             elements.forEach((el, i) => { el.classList.toggle('active', i === currentIndex); if (el.tagName === 'VIDEO' && i !== currentIndex) { el.pause(); el.currentTime = 0; } });
             const item = playlist[currentIndex]; const el = elements[currentIndex];
@@ -151,24 +153,32 @@
             } else if (elements.length > 1) timer = setTimeout(() => playItem(currentIndex + 1), (parseInt(item.duration, 10) || 10) * 1000);
         }
 
-        window.setFirestoreLiveState = function(data) {
-            firestoreLiveActive = Boolean(data && data.active === true);
-            if (!firestoreLiveActive) { liveOverlay.classList.remove('active'); if (elements.length) playItem(currentIndex); updateHud(); return; }
-            clearTimeout(timer); elements.forEach(el => { if (el.tagName === 'VIDEO') el.pause(); });
-            applyTransform(liveOverlay, 0); liveOverlay.classList.add('active');
-            document.getElementById('lm-tab-badge').textContent = (data.tab || 'menu').toUpperCase();
-            const cardsEl = document.getElementById('lm-cards');
-            const combos = Array.isArray(data.combos) ? data.combos : [];
-            if (data.tab === 'builder') {
-                const extrasHtml = (data.extras || []).map(e => `<span style="display:inline-block;background:#ECFDF5;border:1px solid #059669;color:#065F46;padding:6px 12px;border-radius:999px;font-weight:800;margin:4px;">${e.emoji} ${e.name}</span>`).join('') || '<span style="opacity:.6;">Sin extras</span>';
-                cardsEl.innerHTML = `<div style="background:#fff;border-radius:20px;padding:20px;"><div style="font-size:12px;font-weight:900;opacity:.6;">BASE ACTUAL</div><div style="font-size:28px;font-weight:900;margin-top:6px;">${data.base ? `${data.base.emoji} ${data.base.name}` : 'Sin base'}</div><div style="margin-top:14px;font-size:12px;font-weight:900;opacity:.6;">EXTRAS</div><div style="margin-top:6px;">${extrasHtml}</div></div><div style="background:#fff;border-radius:20px;padding:20px;"><div style="font-size:12px;font-weight:900;opacity:.6;">PEDIDO ACTUAL</div><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">${(data.cart || []).map(c => `<div style="background:#F9F7F2;padding:10px 12px;border-radius:12px;font-weight:800;">${c.title} · ${c.priceCOP} COP</div>`).join('') || '<div style="opacity:.6;">Vacío</div>'}</div></div>`;
-            } else {
-                cardsEl.innerHTML = combos.map(c => `<div style="background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;"><div style="height:180px;background:#F9F7F2;display:flex;align-items:center;justify-content:center;padding:8px;"><img src="${c.img}" alt="${c.name}" style="max-height:100%;max-width:100%;object-fit:contain;" /></div><div style="padding:14px;"><div style="font-weight:900;font-size:18px;">${c.name}</div><div style="font-size:12px;opacity:.65;margin-top:4px;">${c.desc || ''}</div><div style="font-weight:900;font-size:20px;margin-top:10px;">${c.priceCOP} COP</div></div></div>`).join('');
-            }
-            document.getElementById('lm-cart-info').textContent = `${(data.cart || []).length} helado(s) en pedido`;
-            document.getElementById('lm-total').textContent = `${((data.cart && data.cart.length) ? data.cartTotalCOP : data.subtotalCOP) || '0'} COP`;
+        function showLiveCapture(live) {
+            currentCaptureData = live;
+            clearTimeout(timer); clearTimeout(captureEndTimer);
+            elements.forEach(el => { el.classList.remove('active'); if (el.tagName === 'VIDEO') el.pause(); });
+            let el = document.getElementById('live-capture-slide');
+            if (!el) { el = document.createElement('img'); el.id = 'live-capture-slide'; el.className = 'slide active'; stage.appendChild(el); }
+            el.src = live.url; el.classList.add('active');
+            applyCaptureAspectTransform(el, live);
+            const remaining = Math.max(1500, (live.expiresAt || (Date.now() + 10000)) - Date.now());
+            captureEndTimer = setTimeout(() => { activeCaptureId = null; currentCaptureData = null; el.remove(); updateHud(); if (elements.length) playItem(currentIndex); }, remaining);
             updateHud();
-        };
+        }
+
+        async function pollLiveCapture() {
+            if (!screenId) return;
+            try {
+                const res = await fetch(`${LIVE_WORKER_URL}/live?tv=${encodeURIComponent(screenId)}&t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const live = await res.json();
+                if (!live || !live.url || (live.expiresAt && Date.now() >= live.expiresAt)) {
+                    if (activeCaptureId) { activeCaptureId = null; currentCaptureData = null; document.getElementById('live-capture-slide')?.remove(); updateHud(); if (elements.length) playItem(currentIndex); }
+                    return;
+                }
+                if (live.type === 'image' && live.aspectRatio && live.id !== activeCaptureId) { activeCaptureId = live.id; showLiveCapture(live); }
+            } catch {}
+        }
 
         function toggleAudioManual() { audioUnlocked = true; userMuted = !userMuted; const v = elements[currentIndex]; if (v?.tagName === 'VIDEO') { v.muted = userMuted; v.play().catch(() => {}); } updateHud(); }
         function enterFullscreen() { document.documentElement.requestFullscreen?.().catch(() => {}); fsBtn.classList.add('hidden'); audioUnlocked = true; updateHud(); }
@@ -177,17 +187,6 @@
         setTimeout(() => fsBtn.classList.add('hidden'), 7000);
         bumpControls();
     </script>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        const firebaseConfig = { apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE", authDomain: "haru-cream.firebaseapp.com", projectId: "haru-cream", storageBucket: "haru-cream.firebasestorage.app", messagingSenderId: "203321362610", appId: "1:203321362610:web:e01b151964bfaf2943a1ab", measurementId: "G-NCGKTHNFD1" };
-        try {
-          const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
-          const liveRef = doc(db, "haru_cream", "live_display");
-          (async () => { try { await signInAnonymously(auth); } catch (_) {} onSnapshot(liveRef, (snap) => { if (window.setFirestoreLiveState) window.setFirestoreLiveState(snap.exists() ? snap.data() : { active: false }); }); })();
-        } catch (err) { console.error(err); }
-    </script>
 </body>
 </html>
+
