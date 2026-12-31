@@ -6,104 +6,37 @@
     <title>Haru Park • Pantalla TV</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body {
-            width: 100%; height: 100%;
-            background: #000; color: #fff;
-            overflow: hidden;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        }
+        html, body { width: 100%; height: 100%; background: #000; color: #fff; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
         body.kiosk { cursor: none; }
-
         #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
-        .slide {
-            position: absolute; top: 50%; left: 50%;
-            width: 100vw; height: 100vh;
-            opacity: 0; transition: opacity 0.6s ease;
-            z-index: 1; transform-origin: center center;
-            will-change: transform, opacity;
-        }
+        .slide { position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh; opacity: 0; transition: opacity 0.6s ease; z-index: 1; transform-origin: center center; will-change: transform, opacity; }
         .slide.fit-contain { object-fit: contain; }
         .slide.fit-cover { object-fit: cover; }
         .slide.active { opacity: 1; z-index: 2; }
 
         #live-menu-overlay {
-            position: absolute;
-            top: 50%; left: 50%;
-            width: 100vw; height: 100vh;
-            transform-origin: center center;
-            background: linear-gradient(160deg, #0F2547 0%, #1E3A6D 100%);
-            color: #fff;
-            z-index: 40;
-            display: none;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 5vh 6vw;
-            overflow: hidden;
+            position: absolute; top: 50%; left: 50%; width: 100vw; height: 100vh;
+            transform-origin: center center; background: #F4EFE6; color: #0F2547;
+            z-index: 40; display: none; flex-direction: column; gap: 16px; padding: 24px; overflow: hidden;
         }
         #live-menu-overlay.active { display: flex; }
-        .lm-header { text-align: center; border-bottom: 2px solid rgba(200,150,62,0.5); padding-bottom: 2vh; }
-        .lm-badge { display: inline-block; background: #C8963E; color: #0F2547; font-weight: 900; padding: 6px 16px; border-radius: 999px; font-size: clamp(12px, 2vmin, 20px); letter-spacing: 0.08em; }
-        .lm-title { font-size: clamp(28px, 5vmin, 56px); font-weight: 900; margin-top: 1vh; }
-        .lm-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 2.5vh; padding: 2vh 0; }
-        .lm-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 20px; padding: 2.5vh 3vw; }
-        .lm-label { font-size: clamp(12px, 1.8vmin, 18px); text-transform: uppercase; letter-spacing: 0.1em; color: #F4E8CE; font-weight: 800; }
-        .lm-base { font-size: clamp(24px, 4.2vmin, 48px); font-weight: 900; margin-top: 0.5vh; }
-        .lm-extras { display: flex; flex-wrap: wrap; gap: 1.2vmin; margin-top: 1.5vh; }
-        .lm-chip { background: #fff; color: #0F2547; font-weight: 800; padding: 1vh 2vw; border-radius: 999px; font-size: clamp(16px, 2.5vmin, 28px); }
-        .lm-footer { border-top: 2px solid rgba(255,255,255,0.2); padding-top: 2vh; display: flex; justify-content: space-between; align-items: flex-end; }
-        .lm-total { font-size: clamp(32px, 6vmin, 68px); font-weight: 900; color: #F4E8CE; line-height: 1; }
 
-        #setup-screen {
-            position: fixed; inset: 0; background: #0c0e12;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding: 24px; text-align: center; z-index: 500;
-        }
+        #setup-screen { position: fixed; inset: 0; background: #0c0e12; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 500; }
         #setup-screen.hidden { display: none; }
         .tv-grid { display: grid; grid-template-columns: repeat(2, minmax(140px, 1fr)); gap: 14px; max-width: 440px; width: 100%; margin-top: 20px; }
-        .tv-btn {
-            background: #171a21; color: #fff; border: 1px solid #2d3340;
-            padding: 18px 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer;
-        }
-        .tv-btn:hover, .tv-btn:focus { background: #fff; color: #000; outline: none; }
-
-        #controls {
-            position: fixed; top: 14px; right: 14px; z-index: 650;
-            display: flex; gap: 6px; align-items: center;
-            background: rgba(15, 18, 24, 0.82); border: 1px solid rgba(255,255,255,0.18);
-            padding: 6px 8px; border-radius: 10px;
-            transition: opacity 0.35s ease;
-        }
+        .tv-btn { background: #171a21; color: #fff; border: 1px solid #2d3340; padding: 18px 14px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        #controls { position: fixed; top: 14px; right: 14px; z-index: 650; display: flex; gap: 6px; align-items: center; background: rgba(15, 18, 24, 0.82); border: 1px solid rgba(255,255,255,0.18); padding: 6px 8px; border-radius: 10px; transition: opacity 0.35s ease; }
         #controls.auto-hide { opacity: 0; pointer-events: none; }
-        #controls button, #controls span {
-            font-size: 12px; color: #fff; background: #1f2530; border: 1px solid #374151;
-            border-radius: 6px; padding: 6px 9px; cursor: pointer;
-        }
-        #controls span { background: transparent; border: none; cursor: default; color: #cbd5e1; }
-        #controls button:hover { background: #fff; color: #000; }
-
-        #debug-msg {
-            position: fixed; top: 60px; left: 16px;
-            background: rgba(180, 30, 30, 0.92); color: #fff;
-            padding: 10px 14px; border-radius: 8px; font-size: 13px;
-            z-index: 700; display: none; max-width: 92vw; white-space: pre-line;
-        }
-        #debug-msg.info {
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-        }
-        #fs-btn {
-            position: fixed; bottom: 18px; right: 18px;
-            background: rgba(20, 20, 20, 0.8); color: #fff;
-            border: 1px solid rgba(255,255,255,0.25); padding: 10px 16px;
-            border-radius: 8px; font-size: 13px; z-index: 600; cursor: pointer;
-        }
+        #controls button, #controls span { font-size: 12px; color: #fff; background: #1f2530; border: 1px solid #374151; border-radius: 6px; padding: 6px 9px; cursor: pointer; }
+        #controls span { background: transparent; border: none; color: #cbd5e1; }
+        #debug-msg { position: fixed; top: 60px; left: 16px; background: rgba(180, 30, 30, 0.92); color: #fff; padding: 10px 14px; border-radius: 8px; font-size: 13px; z-index: 700; display: none; }
+        #fs-btn { position: fixed; bottom: 18px; right: 18px; background: rgba(20, 20, 20, 0.8); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 600; cursor: pointer; }
         #fs-btn.hidden { opacity: 0; pointer-events: none; }
     </style>
 </head>
 <body>
     <div id="setup-screen" class="hidden">
         <h1 style="font-size:24px;font-weight:600;">Haru Park TV</h1>
-        <p style="color:#9ca3af;font-size:14px;margin-top:6px;">Selecciona qué televisor es este:</p>
         <div class="tv-grid">
             <button class="tv-btn" onclick="bindScreen('tv1')">TV 1</button>
             <button class="tv-btn" onclick="bindScreen('tv2')">TV 2</button>
@@ -114,49 +47,35 @@
 
     <div id="controls">
         <span id="hud-info">TV • 0°</span>
-        <button id="audio-btn" onclick="toggleAudioManual()" title="Activar o silenciar sonido">🔇 Audio</button>
-        <button onclick="stepRot(-90)" title="Girar izquierda">↺ -90°</button>
-        <button onclick="stepRot(90)" title="Girar derecha">↻ +90°</button>
-        <button onclick="toggleFit()" title="Alternar encuadre">Fit</button>
-        <button onclick="resetLocalRot()" title="Usar JSON">JSON</button>
-        <button onclick="openSetup()" title="Cambiar TV">TV</button>
+        <button id="audio-btn" onclick="toggleAudioManual()">🔇 Audio</button>
+        <button onclick="stepRot(-90)">↺ -90°</button>
+        <button onclick="stepRot(90)">↻ +90°</button>
+        <button onclick="toggleFit()">Fit</button>
+        <button onclick="resetLocalRot()">JSON</button>
+        <button onclick="openSetup()">TV</button>
     </div>
 
     <div id="debug-msg"></div>
     <div id="stage"></div>
 
     <div id="live-menu-overlay">
-        <div class="lm-header">
-            <span class="lm-badge">🍦 ARMANDO TU HELADO</span>
-            <div class="lm-title">HARU CREAM</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#0F2547;color:#fff;padding:14px 20px;border-radius:16px;">
+            <div style="font-weight:900;font-size:clamp(18px,3vw,30px);">🍦 HARU CREAM · EN VIVO</div>
+            <div id="lm-tab-badge" style="background:#C8963E;color:#0F2547;font-weight:900;padding:6px 14px;border-radius:999px;font-size:14px;">MENÚ</div>
         </div>
-        <div class="lm-body">
-            <div class="lm-card">
-                <div class="lm-label">Base seleccionada</div>
-                <div class="lm-base" id="lm-base">Esperando selección...</div>
-            </div>
-            <div class="lm-card">
-                <div class="lm-label">Toppings, frutas y syrups</div>
-                <div class="lm-extras" id="lm-extras"></div>
-            </div>
-        </div>
-        <div class="lm-footer">
-            <div>
-                <div class="lm-label" id="lm-cart-info">Subtotal actual</div>
-            </div>
-            <div class="lm-total" id="lm-total">0 COP</div>
+        <div id="lm-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;overflow:auto;flex:1;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#0F2547;color:#fff;padding:16px 22px;border-radius:16px;">
+            <div id="lm-cart-info" style="font-weight:700;opacity:.85;">0 helados en pedido</div>
+            <div id="lm-total" style="font-weight:900;color:#F4E8CE;font-size:clamp(24px,4.5vw,44px);">0 COP</div>
         </div>
     </div>
 
     <button id="fs-btn" onclick="enterFullscreen()">⛶ Pantalla Completa</button>
 
     <script>
-        const LIVE_WORKER_URL = "https://haru-tv-live.jesusdavid-chacons.workers.dev";
-
         const params = new URLSearchParams(window.location.search);
         let screenId = params.get('screen') || params.get('tv') || localStorage.getItem('haru_screen_id') || '';
         const urlRot = params.get('rot');
-
         const stage = document.getElementById('stage');
         const setupScreen = document.getElementById('setup-screen');
         const controls = document.getElementById('controls');
@@ -166,456 +85,95 @@
         const debugMsg = document.getElementById('debug-msg');
         const liveOverlay = document.getElementById('live-menu-overlay');
 
-        let lastSig = '';
-        let playlist = [];
-        let elements = [];
-        let currentIndex = 0;
-        let timer = null;
-        let hideControlsTimer = null;
-        let screenConfig = { rotation: 0, fit: 'contain' };
-        let localFitOverride = null;
+        let lastSig = '', playlist = [], elements = [], currentIndex = 0, timer = null, hideControlsTimer = null;
+        let screenConfig = { rotation: 0, fit: 'contain' }, localFitOverride = null;
+        let playlistInterval = null, firestoreLiveActive = false, audioUnlocked = false, userMuted = false;
 
-        let playlistInterval = null;
-        let liveInterval = null;
-
-        let activeOverrideId = null;
-        let overrideEndTimer = null;
-        let firestoreLiveActive = false;
-
-        let audioUnlocked = false;
-        let userMuted = false;
-        let soundBlockedNotified = false;
-
-        function normRot(deg) {
-            const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360;
-            return [0, 90, 180, 270].includes(r) ? r : 0;
-        }
-
-        function getLocalRotKey() {
-            return `haru_rot_${screenId || 'default'}`;
-        }
-
+        function normRot(deg) { const r = ((parseInt(deg, 10) || 0) % 360 + 360) % 360; return [0, 90, 180, 270].includes(r) ? r : 0; }
         function getEffectiveBaseRot() {
             if (urlRot !== null) return normRot(urlRot);
-            const saved = localStorage.getItem(getLocalRotKey());
-            if (saved !== null && saved !== '') return normRot(saved);
-            return normRot(screenConfig.rotation);
+            const saved = localStorage.getItem(`haru_rot_${screenId || 'default'}`);
+            return saved ? normRot(saved) : normRot(screenConfig.rotation);
         }
-
-        function updateAudioButton() {
-            if (!audioBtn) return;
-            audioBtn.textContent = (!userMuted && audioUnlocked) ? '🔊 Audio ON' : '🔇 Audio';
-        }
-
         function updateHud() {
             const base = getEffectiveBaseRot();
             const fit = localFitOverride || screenConfig.fit || 'contain';
-            const mode = firestoreLiveActive ? ' • MENÚ VIVO' : (activeOverrideId ? ' • EN VIVO' : '');
-            const snd = (!userMuted && audioUnlocked) ? ' • SND' : '';
-            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${mode}${snd}`;
-            updateAudioButton();
+            hudInfo.textContent = `${(screenId || 'TV').toUpperCase()} • ${base}° • ${fit}${firestoreLiveActive ? ' • MENÚ VIVO' : ''}`;
+            audioBtn.textContent = (!userMuted && audioUnlocked) ? '🔊 Audio ON' : '🔇 Audio';
         }
-
-        function stepRot(delta) {
-            const next = normRot(getEffectiveBaseRot() + delta);
-            localStorage.setItem(getLocalRotKey(), String(next));
-            refreshTransforms();
-            bumpControls();
-        }
-
-        function toggleFit() {
-            const current = localFitOverride || screenConfig.fit || 'contain';
-            localFitOverride = current === 'contain' ? 'cover' : 'contain';
-            elements.forEach((el, i) => {
-                const itemFit = localFitOverride || playlist[i]?.fit || 'contain';
-                el.classList.remove('fit-contain', 'fit-cover');
-                el.classList.add(`fit-${itemFit}`);
-            });
-            const liveEl = document.getElementById('live-slide');
-            if (liveEl) {
-                liveEl.classList.remove('fit-contain', 'fit-cover');
-                liveEl.classList.add(`fit-${localFitOverride}`);
-            }
-            updateHud();
-            bumpControls();
-        }
-
-        function resetLocalRot() {
-            localStorage.removeItem(getLocalRotKey());
-            localFitOverride = null;
-            elements.forEach((el, i) => {
-                const itemFit = playlist[i]?.fit || screenConfig.fit || 'contain';
-                el.classList.remove('fit-contain', 'fit-cover');
-                el.classList.add(`fit-${itemFit}`);
-            });
-            refreshTransforms();
-            bumpControls();
-        }
-
+        function stepRot(delta) { localStorage.setItem(`haru_rot_${screenId || 'default'}`, String(normRot(getEffectiveBaseRot() + delta))); refreshTransforms(); bumpControls(); }
+        function toggleFit() { localFitOverride = (localFitOverride || screenConfig.fit) === 'contain' ? 'cover' : 'contain'; elements.forEach(el => { el.classList.remove('fit-contain', 'fit-cover'); el.classList.add(`fit-${localFitOverride}`); }); updateHud(); }
+        function resetLocalRot() { localStorage.removeItem(`haru_rot_${screenId || 'default'}`); localFitOverride = null; refreshTransforms(); }
         function openSetup() { setupScreen.classList.remove('hidden'); }
+        function bumpControls() { controls.classList.remove('auto-hide'); document.body.classList.remove('kiosk'); clearTimeout(hideControlsTimer); hideControlsTimer = setTimeout(() => { controls.classList.add('auto-hide'); document.body.classList.add('kiosk'); }, 6000); }
+        function resolveUrl(raw) { if (!raw) return ''; const t = String(raw).trim(); return (/^(https?:\/\/|data:)/i.test(t) || t.startsWith('/') || t.startsWith('../')) ? t : `../${t.replace(/^\.\//, '')}`; }
+        function applyTransform(el, itemRot) { const rot = normRot(getEffectiveBaseRot() + normRot(itemRot)); const isV = rot === 90 || rot === 270; el.style.width = isV ? '100vh' : '100vw'; el.style.height = isV ? '100vw' : '100vh'; el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`; updateHud(); }
+        function refreshTransforms() { elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation)); applyTransform(liveOverlay, 0); }
+        function bindScreen(id) { screenId = id; localStorage.setItem('haru_screen_id', id); setupScreen.classList.add('hidden'); lastSig = ''; startPlayer(); }
+        if (!screenId) setupScreen.classList.remove('hidden'); else startPlayer();
 
-        function bumpControls() {
-            controls.classList.remove('auto-hide');
-            document.body.classList.remove('kiosk');
-            clearTimeout(hideControlsTimer);
-            hideControlsTimer = setTimeout(() => {
-                controls.classList.add('auto-hide');
-                document.body.classList.add('kiosk');
-            }, 6000);
-        }
-
-        function resolveUrl(raw) {
-            if (!raw) return '';
-            const t = String(raw).trim();
-            if (/^(https?:\/\/|data:)/i.test(t) || t.startsWith('/')) return t;
-            if (t.startsWith('../')) return t;
-            return `../${t.replace(/^\.\//, '')}`;
-        }
-
-        function showError(msg, isInfo = false) {
-            debugMsg.textContent = msg;
-            debugMsg.classList.toggle('info', isInfo);
-            debugMsg.style.display = 'block';
-        }
-        function clearError() {
-            debugMsg.classList.remove('info');
-            debugMsg.style.display = 'none';
-        }
-
-        function applyTransform(el, itemRot) {
-            const rot = normRot(getEffectiveBaseRot() + normRot(itemRot));
-            const isVertical = (rot === 90 || rot === 270);
-            el.style.width = isVertical ? '100vh' : '100vw';
-            el.style.height = isVertical ? '100vw' : '100vh';
-            el.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
-            updateHud();
-        }
-
-        function refreshTransforms() {
-            elements.forEach((el, i) => playlist[i] && applyTransform(el, playlist[i].rotation));
-            const liveEl = document.getElementById('live-slide');
-            if (liveEl) applyTransform(liveEl, Number(liveEl.dataset.rot || 0));
-            if (liveOverlay) applyTransform(liveOverlay, 0);
-            updateHud();
-        }
-
-        function getActiveVideo() {
-            const liveEl = document.getElementById('live-slide');
-            if (liveEl && liveEl.tagName === 'VIDEO' && liveEl.classList.contains('active')) return liveEl;
-            const el = elements[currentIndex];
-            if (el && el.tagName === 'VIDEO') return el;
-            return null;
-        }
-
-        function forcePlay(videoEl, { preferSound = true, forceAttempt = false } = {}) {
-            if (!videoEl || firestoreLiveActive) return;
-            if (videoEl.readyState === 0) videoEl.load();
-
-            const wantSound = preferSound && !userMuted && (audioUnlocked || forceAttempt);
-            videoEl.volume = 1.0;
-            videoEl.muted = !wantSound;
-            videoEl.defaultMuted = !wantSound;
-
-            videoEl.play().then(() => {
-                if (wantSound) {
-                    audioUnlocked = true;
-                    soundBlockedNotified = false;
-                    clearError();
-                }
-                updateHud();
-            }).catch(() => {
-                videoEl.muted = true;
-                videoEl.defaultMuted = true;
-                videoEl.play().then(() => {
-                    if (!userMuted && !soundBlockedNotified) {
-                        soundBlockedNotified = true;
-                        showError('🔇 El TV bloqueó el audio automático. Toca la pantalla o presiona OK una vez.', true);
-                    }
-                    updateHud();
-                }).catch(() => {
-                    showError('Autoplay bloqueado: presiona OK en el control o toca la pantalla.');
-                });
-            });
-        }
-
-        function toggleAudioManual() {
-            if (!audioUnlocked) { audioUnlocked = true; userMuted = false; }
-            else { userMuted = !userMuted; }
-            soundBlockedNotified = false;
-            const vid = getActiveVideo();
-            if (vid) {
-                vid.muted = userMuted || !audioUnlocked;
-                vid.defaultMuted = vid.muted;
-                vid.volume = 1.0;
-                forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
-            }
-            updateHud();
-            bumpControls();
-        }
-
-        function bindScreen(id) {
-            screenId = id;
-            localStorage.setItem('haru_screen_id', id);
-            setupScreen.classList.add('hidden');
-            lastSig = '';
-            clearLiveOverride(false);
-            updateHud();
-            enterFullscreen();
-            startPlayer();
-        }
-
-        if (!screenId) setupScreen.classList.remove('hidden');
-        else startPlayer();
-
-        function startPlayer() {
-            clearInterval(playlistInterval);
-            clearInterval(liveInterval);
-
-            updateHud();
-            fetchPlaylist();
-            playlistInterval = setInterval(fetchPlaylist, 15000);
-
-            pollLiveOverride();
-            liveInterval = setInterval(pollLiveOverride, 2000);
-
-            if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
-        }
-
-        async function pollLiveOverride() {
-            if (!screenId || !LIVE_WORKER_URL.startsWith('http')) return;
-            try {
-                const res = await fetch(`${LIVE_WORKER_URL}/live?tv=${encodeURIComponent(screenId)}&t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return;
-                const live = await res.json();
-                if (!live || !live.url || Date.now() >= live.expiresAt) {
-                    if (activeOverrideId) clearLiveOverride(true);
-                    return;
-                }
-                if (live.id !== activeOverrideId) {
-                    activeOverrideId = live.id;
-                    showLiveOverride(live);
-                }
-            } catch {}
-        }
-
-        function showLiveOverride(live) {
-            clearTimeout(timer);
-            clearTimeout(overrideEndTimer);
-            clearError();
-
-            elements.forEach(el => {
-                el.classList.remove('active');
-                if (el.tagName === 'VIDEO') el.pause();
-            });
-
-            const prev = document.getElementById('live-slide');
-            if (prev) prev.remove();
-
-            const src = resolveUrl(live.url);
-            let el;
-            if (live.type === 'video') {
-                el = document.createElement('video');
-                el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
-                el.src = src; el.loop = true;
-                el.onerror = () => { showError(`Error en video EN VIVO: ${src}`); clearLiveOverride(true); };
-            } else {
-                el = document.createElement('img');
-                el.src = src;
-                el.onerror = () => { showError(`Error en imagen EN VIVO: ${src}`); clearLiveOverride(true); };
-            }
-
-            const fit = localFitOverride || screenConfig.fit || 'contain';
-            el.id = 'live-slide';
-            el.dataset.rot = String(live.rotation || 0);
-            el.className = `slide fit-${fit} active`;
-            applyTransform(el, live.rotation || 0);
-            stage.appendChild(el);
-
-            if (live.type === 'video') forcePlay(el, { preferSound: true, forceAttempt: true });
-
-            const remainingMs = Math.max(1000, live.expiresAt - Date.now());
-            overrideEndTimer = setTimeout(() => clearLiveOverride(true), remainingMs);
-            updateHud();
-        }
-
-        function clearLiveOverride(resumePlaylist = true) {
-            clearTimeout(overrideEndTimer);
-            activeOverrideId = null;
-            const prev = document.getElementById('live-slide');
-            if (prev) prev.remove();
-            updateHud();
-            if (resumePlaylist && !firestoreLiveActive) playItem(currentIndex);
-        }
+        function startPlayer() { clearInterval(playlistInterval); fetchPlaylist(); playlistInterval = setInterval(fetchPlaylist, 15000); if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {}); }
 
         async function fetchPlaylist() {
             if (!screenId) return;
             try {
-                const res = await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return showError(`Error ${res.status} al cargar ../playlist.json`);
-                const data = await res.json();
-                const scr = data.screens && data.screens[screenId];
-                if (!scr) return showError(`No existe "${screenId}" en playlist.json`);
-
-                screenConfig = {
-                    rotation: normRot(scr.rotation),
-                    fit: scr.fit === 'cover' ? 'cover' : 'contain'
-                };
-
-                const enabled = scr.enabled !== false;
-                const items = enabled
-                    ? (Array.isArray(scr.items) ? scr.items : [])
-                        .filter(it => it.active !== false)
-                        .map(it => ({
-                            ...it,
-                            type: (it.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(it.url || '') ? 'video' : 'image')).toLowerCase(),
-                            rotation: normRot(it.rotation),
-                            fit: it.fit === 'cover' ? 'cover' : screenConfig.fit
-                        }))
-                    : [];
-
+                const data = await (await fetch(`../playlist.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+                const scr = data.screens?.[screenId]; if (!scr) return;
+                screenConfig = { rotation: normRot(scr.rotation), fit: scr.fit === 'cover' ? 'cover' : 'contain' };
+                const items = (scr.enabled !== false ? (scr.items || []).filter(i => i.active !== false) : []).map(it => ({ ...it, type: (it.type || (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(it.url || '') ? 'video' : 'image')).toLowerCase(), rotation: normRot(it.rotation), fit: it.fit === 'cover' ? 'cover' : screenConfig.fit }));
                 const sig = JSON.stringify({ updatedAt: data.updatedAt, screenConfig, items });
-                if (sig !== lastSig) {
-                    lastSig = sig;
-                    playlist = items;
-                    renderStage();
-                } else {
-                    refreshTransforms();
-                }
-            } catch {
-                showError('Sin conexión con ../playlist.json');
-            }
+                if (sig !== lastSig) { lastSig = sig; playlist = items; renderStage(); } else refreshTransforms();
+            } catch (_) { debugMsg.textContent = 'Sin conexión con ../playlist.json'; debugMsg.style.display = 'block'; }
         }
 
         function renderStage() {
-            clearTimeout(timer);
-            const liveEl = document.getElementById('live-slide');
-            stage.innerHTML = '';
-            elements = [];
-            currentIndex = 0;
-
-            if (!playlist.length) {
-                if (liveEl) stage.appendChild(liveEl);
-                else showError(`Pantalla ${screenId.toUpperCase()} sin contenido activo.`);
-                return;
-            }
-            clearError();
-
-            playlist.forEach((item) => {
+            clearTimeout(timer); stage.innerHTML = ''; elements = []; currentIndex = 0;
+            if (!playlist.length) return;
+            debugMsg.style.display = 'none';
+            playlist.forEach(item => {
                 const src = resolveUrl(item.url);
-                let el;
-                if (item.type === 'video') {
-                    el = document.createElement('video');
-                    el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
-                    const s = document.createElement('source');
-                    s.src = src; s.type = 'video/mp4';
-                    el.appendChild(s);
-                    el.onerror = () => showError(`Error video (${el.error?.code || '?'}): ${src}`);
-                } else {
-                    el = document.createElement('img');
-                    el.src = src;
-                    el.onerror = () => showError(`Error imagen: ${src}`);
-                }
-                const effectiveFit = localFitOverride || item.fit;
-                el.className = `slide fit-${effectiveFit}`;
+                const el = item.type === 'video' ? Object.assign(document.createElement('video'), { playsInline: true, preload: 'auto', src }) : Object.assign(document.createElement('img'), { src });
+                el.className = `slide fit-${localFitOverride || item.fit}`;
                 applyTransform(el, item.rotation);
-                stage.appendChild(el);
-                elements.push(el);
+                stage.appendChild(el); elements.push(el);
             });
-
-            if (liveEl) {
-                stage.appendChild(liveEl);
-            } else if (!firestoreLiveActive) {
-                playItem(0);
-            }
+            if (!firestoreLiveActive) playItem(0);
         }
 
         function playItem(index) {
-            clearTimeout(timer);
-            if (activeOverrideId || firestoreLiveActive || !elements.length) return;
+            clearTimeout(timer); if (firestoreLiveActive || !elements.length) return;
             currentIndex = index % elements.length;
-
-            elements.forEach((el, i) => {
-                if (i !== currentIndex) {
-                    el.classList.remove('active');
-                    if (el.tagName === 'VIDEO') { el.pause(); el.currentTime = 0; }
-                }
-            });
-
-            const item = playlist[currentIndex];
-            const el = elements[currentIndex];
-            applyTransform(el, item.rotation);
-            el.classList.add('active');
-
+            elements.forEach((el, i) => { el.classList.toggle('active', i === currentIndex); if (el.tagName === 'VIDEO' && i !== currentIndex) { el.pause(); el.currentTime = 0; } });
+            const item = playlist[currentIndex]; const el = elements[currentIndex];
             if (item.type === 'video') {
-                el.currentTime = 0;
-                forcePlay(el, { preferSound: true });
-                if (elements.length === 1) { el.loop = true; el.onended = null; }
-                else { el.loop = false; el.onended = () => playItem(currentIndex + 1); }
-            } else if (elements.length > 1) {
-                timer = setTimeout(() => playItem(currentIndex + 1), (parseInt(item.duration, 10) || 10) * 1000);
-            }
+                el.currentTime = 0; el.muted = userMuted || !audioUnlocked; el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+                el.loop = elements.length === 1; el.onended = elements.length === 1 ? null : () => playItem(currentIndex + 1);
+            } else if (elements.length > 1) timer = setTimeout(() => playItem(currentIndex + 1), (parseInt(item.duration, 10) || 10) * 1000);
         }
 
         window.setFirestoreLiveState = function(data) {
-            const isActive = Boolean(data && data.active === true);
-            firestoreLiveActive = isActive;
-
-            if (isActive) {
-                clearTimeout(timer);
-                elements.forEach(el => { if (el.tagName === 'VIDEO') el.pause(); });
-                applyTransform(liveOverlay, 0);
-                liveOverlay.classList.add('active');
-
-                const lmBase = document.getElementById('lm-base');
-                const lmExtras = document.getElementById('lm-extras');
-                const lmTotal = document.getElementById('lm-total');
-                const lmCartInfo = document.getElementById('lm-cart-info');
-
-                lmBase.textContent = data.base
-                    ? `${data.base.emoji} ${data.base.name} (${data.base.ml} ml)`
-                    : 'Elige una base...';
-
-                lmExtras.innerHTML = (data.extras && data.extras.length > 0)
-                    ? data.extras.map(e => `<span class="lm-chip">${e.emoji} ${e.name}</span>`).join('')
-                    : '<span style="opacity:0.65;font-size:clamp(14px,2vmin,22px);">Sin extras aún</span>';
-
-                if (data.cart && data.cart.length > 0) {
-                    lmCartInfo.textContent = `${data.cart.length} helado(s) en pedido · Total`;
-                    lmTotal.textContent = `${data.cartTotalCOP} COP`;
-                } else {
-                    lmCartInfo.textContent = 'Subtotal actual';
-                    lmTotal.textContent = `${data.subtotalCOP || '0'} COP`;
-                }
+            firestoreLiveActive = Boolean(data && data.active === true);
+            if (!firestoreLiveActive) { liveOverlay.classList.remove('active'); if (elements.length) playItem(currentIndex); updateHud(); return; }
+            clearTimeout(timer); elements.forEach(el => { if (el.tagName === 'VIDEO') el.pause(); });
+            applyTransform(liveOverlay, 0); liveOverlay.classList.add('active');
+            document.getElementById('lm-tab-badge').textContent = (data.tab || 'menu').toUpperCase();
+            const cardsEl = document.getElementById('lm-cards');
+            const combos = Array.isArray(data.combos) ? data.combos : [];
+            if (data.tab === 'builder') {
+                const extrasHtml = (data.extras || []).map(e => `<span style="display:inline-block;background:#ECFDF5;border:1px solid #059669;color:#065F46;padding:6px 12px;border-radius:999px;font-weight:800;margin:4px;">${e.emoji} ${e.name}</span>`).join('') || '<span style="opacity:.6;">Sin extras</span>';
+                cardsEl.innerHTML = `<div style="background:#fff;border-radius:20px;padding:20px;"><div style="font-size:12px;font-weight:900;opacity:.6;">BASE ACTUAL</div><div style="font-size:28px;font-weight:900;margin-top:6px;">${data.base ? `${data.base.emoji} ${data.base.name}` : 'Sin base'}</div><div style="margin-top:14px;font-size:12px;font-weight:900;opacity:.6;">EXTRAS</div><div style="margin-top:6px;">${extrasHtml}</div></div><div style="background:#fff;border-radius:20px;padding:20px;"><div style="font-size:12px;font-weight:900;opacity:.6;">PEDIDO ACTUAL</div><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">${(data.cart || []).map(c => `<div style="background:#F9F7F2;padding:10px 12px;border-radius:12px;font-weight:800;">${c.title} · ${c.priceCOP} COP</div>`).join('') || '<div style="opacity:.6;">Vacío</div>'}</div></div>`;
             } else {
-                liveOverlay.classList.remove('active');
-                if (!activeOverrideId && elements.length > 0) {
-                    playItem(currentIndex);
-                }
+                cardsEl.innerHTML = combos.map(c => `<div style="background:#fff;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;"><div style="height:180px;background:#F9F7F2;display:flex;align-items:center;justify-content:center;padding:8px;"><img src="${c.img}" alt="${c.name}" style="max-height:100%;max-width:100%;object-fit:contain;" /></div><div style="padding:14px;"><div style="font-weight:900;font-size:18px;">${c.name}</div><div style="font-size:12px;opacity:.65;margin-top:4px;">${c.desc || ''}</div><div style="font-weight:900;font-size:20px;margin-top:10px;">${c.priceCOP} COP</div></div></div>`).join('');
             }
+            document.getElementById('lm-cart-info').textContent = `${(data.cart || []).length} helado(s) en pedido`;
+            document.getElementById('lm-total').textContent = `${((data.cart && data.cart.length) ? data.cartTotalCOP : data.subtotalCOP) || '0'} COP`;
             updateHud();
         };
 
-        function unlock() {
-            audioUnlocked = true;
-            soundBlockedNotified = false;
-            const vid = getActiveVideo();
-            if (vid && !firestoreLiveActive && (vid.paused || vid.muted !== userMuted)) {
-                forcePlay(vid, { preferSound: !userMuted, forceAttempt: true });
-            }
-            updateHud();
-            bumpControls();
-        }
-
-        function enterFullscreen() {
-            const d = document.documentElement;
-            (d.requestFullscreen?.() || d.webkitRequestFullscreen?.() || Promise.resolve()).then?.(refreshTransforms).catch?.(() => {});
-            fsBtn.classList.add('hidden');
-            unlock();
-        }
-
+        function toggleAudioManual() { audioUnlocked = true; userMuted = !userMuted; const v = elements[currentIndex]; if (v?.tagName === 'VIDEO') { v.muted = userMuted; v.play().catch(() => {}); } updateHud(); }
+        function enterFullscreen() { document.documentElement.requestFullscreen?.().catch(() => {}); fsBtn.classList.add('hidden'); audioUnlocked = true; updateHud(); }
         window.addEventListener('resize', refreshTransforms);
         window.addEventListener('mousemove', bumpControls, { passive: true });
-        ['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, unlock, { passive: true }));
         setTimeout(() => fsBtn.classList.add('hidden'), 7000);
         bumpControls();
     </script>
@@ -624,36 +182,12 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const firebaseConfig = {
-          apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE",
-          authDomain: "haru-cream.firebaseapp.com",
-          projectId: "haru-cream",
-          storageBucket: "haru-cream.firebasestorage.app",
-          messagingSenderId: "203321362610",
-          appId: "1:203321362610:web:e01b151964bfaf2943a1ab",
-          measurementId: "G-NCGKTHNFD1"
-        };
-
+        const firebaseConfig = { apiKey: "AIzaSyAtDCz8w-pWpzoe3jWos4ZFbMkMq14ruxE", authDomain: "haru-cream.firebaseapp.com", projectId: "haru-cream", storageBucket: "haru-cream.firebasestorage.app", messagingSenderId: "203321362610", appId: "1:203321362610:web:e01b151964bfaf2943a1ab", measurementId: "G-NCGKTHNFD1" };
         try {
-          const app = initializeApp(firebaseConfig);
-          const auth = getAuth(app);
-          const db = getFirestore(app);
+          const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
           const liveRef = doc(db, "haru_cream", "live_display");
-
-          (async () => {
-            try { await signInAnonymously(auth); } catch (_) {}
-            onSnapshot(liveRef, (snap) => {
-              const data = snap.exists() ? snap.data() : { active: false };
-              if (typeof window.setFirestoreLiveState === "function") {
-                window.setFirestoreLiveState(data);
-              }
-            });
-          })();
-        } catch (err) {
-          console.error("Error Firebase en TV:", err);
-        }
+          (async () => { try { await signInAnonymously(auth); } catch (_) {} onSnapshot(liveRef, (snap) => { if (window.setFirestoreLiveState) window.setFirestoreLiveState(snap.exists() ? snap.data() : { active: false }); }); })();
+        } catch (err) { console.error(err); }
     </script>
 </body>
 </html>
-
